@@ -7748,9 +7748,7 @@ class Decisions:
             DecisionsInfo: The decisions after the seed.
         """
         with self._run._client._connection() as client, _translated():
-            state = client.decisions(
-                self._run.id, _ipc.DECISIONS_OP_SEED, seed=int(seed)
-            )
+            state = _decisions.seed_set(client, self._run.id, int(seed))
         return results.decisions(_decisions.as_json(state))
 
     def off(
@@ -7769,10 +7767,9 @@ class Decisions:
         Returns:
             DecisionsInfo: The decisions after the change.
         """
-        mask, off = _decisions.parts_request({"decisions": decisions, "events": events})
         with self._run._client._connection() as client, _translated():
-            state = client.decisions(
-                self._run.id, _ipc.DECISIONS_OP_OFF, mask=mask, off=off
+            state = _decisions.parts_set(
+                client, self._run.id, {"decisions": decisions, "events": events}
             )
         return results.decisions(_decisions.as_json(state))
 
@@ -7780,10 +7777,12 @@ class Decisions:
         """Make the random draws of programs started after this call
         decisions, as `machine decisions --intercept` does.
 
-        A draw of `rand` of libc or of `random` of Python is a decision at
-        its stack site, such as `random/randbelow/main.py:42/<id>`. With no
-        rule a draw keeps its own value. The machine keeps a setting made
-        before the guest starts until it does.
+        The draws taken are `rand` of libc, `random` of Python, `rand` of
+        Perl, `Math.random` of Node, `java.util.Random` and
+        `std::random_device`. Each is a decision at its stack site, such as
+        `random/randbelow/main.py:42/<id>`. With no rule a draw keeps its own
+        value. The machine keeps a setting made before the run starts until
+        it does.
 
         Args:
             on (bool): True intercepts; False stops intercepting.
@@ -7792,16 +7791,10 @@ class Decisions:
             DecisionsInfo: The decisions after the change.
 
         Raises:
-            Error: The run's guest kernel does not intercept.
+            Error: The run's machine does not intercept draws.
         """
-        bit = _ipc.DECISIONS_ON_INTERCEPT
         with self._run._client._connection() as client, _translated():
-            state = client.decisions(
-                self._run.id,
-                _ipc.DECISIONS_OP_ON,
-                mask=bit,
-                off=bit if on else 0,
-            )
+            state = _decisions.intercept_set(client, self._run.id, bool(on))
         return results.decisions(_decisions.as_json(state))
 
     def add(
@@ -7945,10 +7938,13 @@ class Decisions:
                 0 for all of 64 bits.
 
         Returns:
-            tuple[DecisionFunction, ...]: The functions intercepted.
+            tuple[DecisionFunction, ...]: The functions this call added.
 
         Raises:
             NotFound: No file of the task has a function of the name.
+            InvalidArgument: A function is intercepted already.
+            Conflict: The run has no room for a function's return
+                instructions.
         """
         with self._run._client._connection() as client, _translated():
             found = _decision_functions.add(
