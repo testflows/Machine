@@ -14,7 +14,6 @@ ENTRIES           SOURCE                    LINE      OUTPUT
 751:753           ttyS0                     13        
 755:905           ttyS0                     14        Decompressing Linux... Parsing ELF... No relocation needed... done.
 907:1025          ttyS0                     15        Booting the kernel (entry_offset: 0x0000000000000000).
-1042:1474         ttyS0                     16        Linux version 6.11.11-testflows-os-v1.0 (user@user-ubox) (gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #221 SMP PREEMPT_DYNAMIC Wed Nov 25 04:22:14 EST 2026 (TestFlows OS v1.0)
 1476:1626         ttyS0                     17        Kernel is locked down from Kernel configuration; see man kernel_lockdown.7
 1628:2316         ttyS0                     18        Command line: noapic noacpi pci=conf1 reboot=k panic=1 i8042.direct=1 i8042.dumbkbd=1 i8042.nopnp=1 numa_balancing=disable transparent_hugepage=never zswap.enabled=0 nokaslr lockdown=confidentiality sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 earlyprintk=serial i8042.noaux=1 console=ttyS0 root=/dev/vda rw  reclaim_rng_seed=0
 2318:2382         ttyS0                     19        BIOS-provided physical RAM map:

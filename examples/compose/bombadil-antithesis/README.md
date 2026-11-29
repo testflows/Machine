@@ -63,3 +63,10 @@ under `/output/keep/app/bombadil`:
 ```bash
 machine output bombadil sources
 ```
+
+## The log
+
+[bombadil-antithesis.log](bombadil-antithesis.log) is the complete console of
+one run, from `machine output bombadil --source console -n : --wide`: every
+line, with the entries that printed it. The run took 34.4 seconds of machine
+time and had 290,237 entries.

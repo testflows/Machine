@@ -1,0 +1,239 @@
+ENTRIES           SOURCE    LINE      OUTPUT
+57:185            ttyS0     1         early console in extract_kernel
+197:337           ttyS0     2         input_data: 0x0000000001fbd2c4
+349:485           ttyS0     3         input_len: 0x0000000000572b2c
+497:621           ttyS0     4         output: 0x0000000001000000
+633:773           ttyS0     5         output_len: 0x00000000014fa188
+785:953           ttyS0     6         kernel_total_size: 0x0000000001230000
+965:1109          ttyS0     7         needed_size: 0x0000000001600000
+1121:1285         ttyS0     8         trampoline_32bit: 0x0000000000000000
+1297:1301         ttyS0     9         
+1305:1309         ttyS0     10        
+1321:1481         ttyS0     11        KASLR disabled: 'nokaslr' on cmdline.
+1485:1489         ttyS0     12        
+1501:1505         ttyS0     13        
+1509:1845         ttyS0     14        Decompressing Linux... Parsing ELF... No relocation needed... done.
+1849:2085         ttyS0     15        Booting the kernel (entry_offset: 0x0000000000000000).
+2987:3287         ttyS0     17        Kernel is locked down from Kernel configuration; see man kernel_lockdown.7
+3291:4667         ttyS0     18        Command line: noapic noacpi pci=conf1 reboot=k panic=1 i8042.direct=1 i8042.dumbkbd=1 i8042.nopnp=1 numa_balancing=disable transparent_hugepage=never zswap.enabled=0 nokaslr lockdown=confidentiality sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 earlyprintk=serial i8042.noaux=1 console=ttyS0 root=/dev/vda rw  reclaim_rng_seed=0
+4671:4799         ttyS0     19        BIOS-provided physical RAM map:
+4803:5051         ttyS0     20        BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+5055:5311         ttyS0     21        BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+5315:5571         ttyS0     22        BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+5575:5823         ttyS0     23        BIOS-e820: [mem 0x0000000000100000-0x000000007fffffff] usable
+5827:6015         ttyS0     24        printk: legacy bootconsole [earlyser0] enabled
+6037:6205         ttyS0     25        ERROR: earlyprintk= earlyser already used
+6209:6369         ttyS0     26        NX (Execute Disable) protection: active
+6373:6497         ttyS0     27        APIC: Static calls initialized
+6501:6613         ttyS0     28        DMI not present or invalid.
+6617:6761         ttyS0     29        tsc: Fast TSC calibration using PIT
+6765:6909         ttyS0     30        tsc: Detected 999.933 MHz processor
+6913:7097         ttyS0     31        last_pfn = 0x80000 max_arch_pfn = 0x400000000
+7101:7225         ttyS0     32        MTRRs disabled (not available)
+7229:7481         ttyS0     33        x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+7485:7685         ttyS0     34        found SMP MP-table at [mem 0x000f0340-0x000f034f]
+7689:7825         ttyS0     35        Using GB pages for direct mapping
+7829:7997         ttyS0     36        Incomplete global flushes, disabling PCID
+8001:8197         ttyS0     37        ACPI: Early table checksum verification disabled
+8201:8497         ttyS0     38        ACPI BIOS Error (bug): A valid RSDP was not found (20240322/tbxfroot-222)
+8505:8665         ttyS0     39        Intel MultiProcessor Specification v1.4
+8669:8773         ttyS0     40        MPTABLE: OEM ID: KVMCPU00
+8777:8913         ttyS0     41        MPTABLE: Product ID: 0.1         
+8917:9033         ttyS0     42        MPTABLE: APIC at: 0xFEE00000
+9037:9089         ttyS0     43        Zone ranges:
+9093:9313         ttyS0     44          DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+9317:9537         ttyS0     45          DMA32    [mem 0x0000000001000000-0x000000007fffffff]
+9541:9609         ttyS0     46          Normal   empty
+9613:9745         ttyS0     47        Movable zone start for each node
+9749:9849         ttyS0     48        Early memory node ranges
+9853:10077        ttyS0     49          node   0: [mem 0x0000000000001000-0x000000000009efff]
+10081:10305       ttyS0     50          node   0: [mem 0x0000000000100000-0x000000007fffffff]
+10309:10569       ttyS0     51        Initmem setup node 0 [mem 0x0000000000001000-0x000000007fffffff]
+10573:10777       ttyS0     52        On node 0, zone DMA: 1 pages in unavailable ranges
+10781:10989       ttyS0     53        On node 0, zone DMA: 97 pages in unavailable ranges
+11147:11307       ttyS0     54        Intel MultiProcessor Specification v1.4
+11311:11415       ttyS0     55        MPTABLE: OEM ID: KVMCPU00
+11419:11555       ttyS0     56        MPTABLE: Product ID: 0.1         
+11559:11675       ttyS0     57        MPTABLE: APIC at: 0xFEE00000
+11679:11783       ttyS0     58        Processor #0 (Bootup-CPU)
+11787:11839       ttyS0     59        Processor #1
+11843:12095       ttyS0     60        IOAPIC[0]: apic_id 3, version 17, address 0xfec00000, GSI 0-23
+12099:12155       ttyS0     61        Processors: 2
+12159:12307       ttyS0     62        CPU topo: Max. logical packages:   1
+12311:12459       ttyS0     63        CPU topo: Max. logical dies:       1
+12463:12611       ttyS0     64        CPU topo: Max. dies per package:   1
+12615:12763       ttyS0     65        CPU topo: Max. threads per core:   1
+12767:12927       ttyS0     66        CPU topo: Num. cores per package:     2
+12931:13091       ttyS0     67        CPU topo: Num. threads per package:   2
+13095:13311       ttyS0     68        CPU topo: Allowing 2 present CPUs plus 0 hotplug CPUs
+13315:13531       ttyS0     69        [mem 0x80000000-0xffffffff] available for PCI devices
+13535:13951       ttyS0     70        clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+13955:14239       ttyS0     71        setup_percpu: NR_CPUS:256 nr_cpumask_bits:2 nr_cpu_ids:2 nr_node_ids:1
+14243:14471       ttyS0     72        percpu: Embedded 47 pages/cpu s159832 r0 d32680 u1048576
+14475:15879       ttyS0     73        Kernel command line: noapic noacpi pci=conf1 reboot=k panic=1 i8042.direct=1 i8042.dumbkbd=1 i8042.nopnp=1 numa_balancing=disable transparent_hugepage=never zswap.enabled=0 nokaslr lockdown=confidentiality sysctl.kernel.kptr_restrict=2 sysctl.kernel.dmesg_restrict=1 earlyprintk=serial i8042.noaux=1 console=ttyS0 root=/dev/vda rw  reclaim_rng_seed=0
+15883:16431       ttyS0     74        Unknown kernel command line parameters "noacpi nokaslr numa_balancing=disable transparent_hugepage=never", will be passed to user space.
+16435:16731       ttyS0     75        Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+16735:17027       ttyS0     76        Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+17031:17279       ttyS0     77        Built 1 zonelists, mobility grouping on.  Total pages: 524190
+17283:17531       ttyS0     78        mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+17537:17773       ttyS0     79        SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+17777:17977       ttyS0     80        deterministic_reclaim: seed=0, 2 cpus initialized
+17981:18093       ttyS0     81        Poking KASLR using RDTSC...
+18097:18185       ttyS0     82        Dynamic Preempt: none
+18189:18389       ttyS0     83        rcu: Preemptible hierarchical RCU implementation.
+18393:18537       ttyS0     84        rcu: 	RCU event tracing is enabled.
+18541:18785       ttyS0     85        rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=2.
+18789:18957       ttyS0     86        	Trampoline variant of Tasks RCU enabled.
+18961:19117       ttyS0     87        	Tracing variant of Tasks RCU enabled.
+19121:19405       ttyS0     88        rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+19409:19653       ttyS0     89        rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+19657:19993       ttyS0     90        RCU Tasks: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+19997:20357       ttyS0     91        RCU Tasks Trace: Setting shift to 1 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=2.
+20361:20569       ttyS0     92        NR_IRQS: 16640, nr_irqs: 440, preallocated irqs: 16
+20573:20825       ttyS0     93        rcu: srcu_init: Setting srcu_struct sizes based on contention.
+20921:21029       ttyS0     94        Console: colour *CGA 80x25
+21051:21207       ttyS0     95        printk: legacy console [ttyS0] enabled
+21215:21371       ttyS0     96        printk: legacy console [ttyS0] enabled
+21379:21571       ttyS0     97        printk: legacy bootconsole [earlyser0] disabled
+21579:21771       ttyS0     98        printk: legacy bootconsole [earlyser0] disabled
+21785:21949       ttyS0     99        APIC: Switch to symmetric I/O mode setup
+21961:22209       ttyS0     100       Not enabling interrupt remapping due to skipped IO-APIC setup
+22221:22641       ttyS0     101       clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x1cd3afb3361, max_idle_ns: 881590553176 ns
+22653:23077       ttyS0     102       Calibrating delay loop (skipped), value calculated using timer frequency.. 1999.86 BogoMIPS (lpj=3999732)
+23089:23325       ttyS0     103       x86/cpu: User Mode Instruction Prevention (UMIP) activated
+23337:23517       ttyS0     104       Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+23529:23739       ttyS0     105       Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+23753:23897       ttyS0     106       Spectre V2 : User space: Vulnerable
+23909:24057       ttyS0     107       Speculative Store Bypass: Vulnerable
+24069:24357       ttyS0     108       x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+24369:24597       ttyS0     109       x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+24609:24837       ttyS0     110       x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+24849:25145       ttyS0     111       x86/fpu: Supporting XSAVE feature 0x200: 'Protection Keys User registers'
+25157:25377       ttyS0     112       x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+25389:25609       ttyS0     113       x86/fpu: xstate_offset[9]:  832, xstate_sizes[9]:    8
+25621:25995       ttyS0     114       x86/fpu: Enabled xstate features 0x207, context size is 840 bytes, using 'compacted' format.
+26023:26299       ttyS0     115       keeping SMP alternatives [mem 0xffffffff820a8000-0xffffffff820aefff]
+26311:26459       ttyS0     116       pid_max: default: 32768 minimum: 301
+26471:26639       ttyS0     117       LSM: initializing lsm=lockdown,capability
+26651:26927       ttyS0     118       Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+26939:27235       ttyS0     119       Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+27556:27892       ttyS0     120       smpboot: CPU0: Intel TestFlows Machine v1 (family: 0x6, model: 0xbf, stepping: 0x2)
+27904:28248       ttyS0     121       Performance Events: unsupported p6 CPU model 191 no PMU driver, software events only.
+28260:28388       ttyS0     122       signal: max sigframe size: 3232
+28400:28556       ttyS0     123       rcu: Hierarchical SRCU implementation.
+28568:28744       ttyS0     124       rcu: 	Max phase no-delay instances is 1000.
+28756:29065       ttyS0     125       Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+29079:29223       ttyS0     126       smp: Bringing up secondary CPUs ...
+29235:29399       ttyS0     127       smpboot: x86: Booting SMP configuration:
+29452:29568       ttyS0     128       .... node  #0, CPUs:      #1
+29580:29704       ttyS0     129       smp: Brought up 1 node, 2 CPUs
+29716:29956       ttyS0     130       smpboot: Total of 2 processors activated (3999.73 BogoMIPS)
+29979:30544       ttyS0     131       Memory: 2028404K/2096760K available (10240K kernel code, 966K rwdata, 1888K rodata, 1124K init, 1348K bss, 64468K reserved, 0K cma-reserved)
+30574:30662       ttyS0     132       devtmpfs: initialized
+30685:31069       ttyS0     133       clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+31081:31329       ttyS0     134       futex hash table entries: 512 (order: 3, 32768 bytes, linear)
+31346:31554       ttyS0     135       NET: Registered PF_NETLINK/PF_ROUTE protocol family
+31566:31778       ttyS0     136       thermal_sys: Registered thermal governor 'step_wise'
+31799:32015       ttyS0     137       thermal_sys: Registered thermal governor 'user_space'
+32027:32151       ttyS0     138       cpuidle: using governor ladder
+32171:32287       ttyS0     139       cpuidle: using governor menu
+32298             ttyS0     140       machine para: ready (abi 55)
+32310             ttyS0     141       PCI: Using configuration type 1 for base access
+32366             ttyS0     142       ACPI: Interpreter disabled.
+32368             ttyS0     143       iommu: Default domain type: Translated
+32370             ttyS0     144       iommu: DMA domain TLB invalidation policy: lazy mode
+32372             ttyS0     145       PCI: Probing PCI hardware
+32374             ttyS0     146       PCI host bridge to bus 0000:00
+32376             ttyS0     147       pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+32378             ttyS0     148       pci_bus 0000:00: root bus resource [mem 0x00000000-0x3fffffffffff]
+32380             ttyS0     149       pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+32458             ttyS0     150       pci 0000:00:00.0: [1af4:1044] type 00 class 0xff0000 conventional PCI endpoint
+32613             ttyS0     151       pci 0000:00:00.0: BAR 0 [io  0x6200-0x62ff]
+32619             ttyS0     152       pci 0000:00:00.0: BAR 1 [mem 0xd2000000-0xd20000ff]
+32625             ttyS0     153       pci 0000:00:00.0: BAR 2 [mem 0xd2000400-0xd20007ff]
+32967             ttyS0     154       pci 0000:00:01.0: [1af4:1042] type 00 class 0x018000 conventional PCI endpoint
+33121             ttyS0     155       pci 0000:00:01.0: BAR 0 [io  0x6300-0x63ff]
+33127             ttyS0     156       pci 0000:00:01.0: BAR 1 [mem 0xd2000800-0xd20008ff]
+33133             ttyS0     157       pci 0000:00:01.0: BAR 2 [mem 0xd2000c00-0xd2000fff]
+33522             ttyS0     158       pci_bus 0000:00: busn_res: [bus 00-ff] end is updated to 00
+33551             ttyS0     159       vgaarb: loaded
+33553             ttyS0     160       machine lib: /usr/lib/libvoidstar.so, 19600 bytes
+33567             ttyS0     161       clocksource: Switched to clocksource tsc-early
+33841             ttyS0     162       pnp: PnP ACPI: disabled
+33843             ttyS0     163       NET: Registered PF_INET protocol family
+33845             ttyS0     164       IP idents hash table entries: 32768 (order: 6, 262144 bytes, linear)
+33847             ttyS0     165       tcp_listen_portaddr_hash hash table entries: 1024 (order: 2, 16384 bytes, linear)
+33849             ttyS0     166       Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+33851             ttyS0     167       TCP established hash table entries: 16384 (order: 5, 131072 bytes, linear)
+33853             ttyS0     168       TCP bind hash table entries: 16384 (order: 7, 524288 bytes, linear)
+33855             ttyS0     169       TCP: Hash tables configured (established 16384 bind 16384)
+33857             ttyS0     170       UDP hash table entries: 1024 (order: 3, 32768 bytes, linear)
+33859             ttyS0     171       UDP-Lite hash table entries: 1024 (order: 3, 32768 bytes, linear)
+33861             ttyS0     172       NET: Registered PF_UNIX/PF_LOCAL protocol family
+33863             ttyS0     173       pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+33865             ttyS0     174       pci_bus 0000:00: resource 5 [mem 0x00000000-0x3fffffffffff]
+33875             ttyS0     175       PCI: CLS 0 bytes, default 64
+33880             ttyS0     176       RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+33882             ttyS0     177       platform rtc_cmos: registered platform RTC device (no PNP device found)
+33901             ttyS0     178       workingset: timestamp_bits=46 max_order=19 bucket_order=0
+33903             ttyS0     179       fuse: init (API version 7.40)
+33908             ttyS0     180       io scheduler mq-deadline registered
+33910             ttyS0     181       io scheduler kyber registered
+36151             ttyS0     182       Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+36195             ttyS0     183       serial8250: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+36252             ttyS0     184       serial8250: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+36301             ttyS0     185       serial8250: ttyS2 at I/O 0x3e8 (irq = 4, base_baud = 115200) is a 16550A
+36356             ttyS0     186       serial8250: ttyS3 at I/O 0x2e8 (irq = 3, base_baud = 115200) is a 16550A
+36621             ttyS0     187       random: crng init done
+36638             ttyS0     188       loop: module loaded
+36666             ttyS0     189       virtio_blk virtio1: 1/0/0 default/read/poll queues
+36886             ttyS0     190       virtio_blk virtio1: [vda] 4194304 512-byte logical blocks (2.15 GB/2.00 GiB)
+36900             ttyS0     191       i8042: PNP detection disabled
+36964             ttyS0     192       serio: i8042 KBD port at 0x60,0x64 irq 1
+36973             ttyS0     193       input: AT Raw Set 2 keyboard as /devices/platform/i8042/serio0/input/input0
+36980             ttyS0     194       netem: version 1.3
+36982             ttyS0     195       u32 classifier
+36984             ttyS0     196           input device check on
+36986             ttyS0     197       xt_time: kernel timezone is -0000
+36995             ttyS0     198       NET: Registered PF_INET6 protocol family
+37018             ttyS0     199       Segment Routing with IPv6
+37020             ttyS0     200       In-situ OAM (IOAM) with IPv6
+37022             ttyS0     201       sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+37024             ttyS0     202       NET: Registered PF_PACKET protocol family
+37026             ttyS0     203       IPI shorthand broadcast: enabled
+37032             ttyS0     204       sched_clock: Marking stable (422851657, 3755092)->(425606685, 1000064)
+37139             ttyS0     205       EXT4-fs (vda): mounting ext2 file system using the ext4 subsystem
+37190             ttyS0     206       EXT4-fs (vda): mounted filesystem bd715a55-85d5-4198-85ec-db735931162f r/w without journal. Quota mode: disabled.
+37192             ttyS0     207       VFS: Mounted root (ext2 filesystem) on device 254:0.
+37197             ttyS0     208       devtmpfs: mounted
+37199             ttyS0     209       keeping unused kernel image (initmem) [mem 0xffffffff81f8f000-0xffffffff820a7fff]
+37201             ttyS0     210       Write protecting the kernel read-only data: 12288k
+37216             ttyS0     211       keeping unused kernel image (rodata/data gap) [mem 0xffffffff81bd8000-0xffffffff81bfffff]
+37267             ttyS0     212       Run /sbin/init as init process
+37314:37316       ttyS0     213       === disk: starting ===
+37390:37392       ttyS0     214       mount: /dev already mounted, skipping
+37461:37463       ttyS0     215       === starting dockerd ===
+37470:37473       ttyS0     216       waiting for /var/run/docker.sock ...
+41857:41860       ttyS0     217         socket ready (2 half-seconds)
+44862             ttyS0     218       clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x1cd3afb3361, max_idle_ns: 881590553176 ns
+44877             ttyS0     219       clocksource: Switched to clocksource tsc
+49957:49959       ttyS0     220       === docker compose up (/opt/compose/docker-compose.yml) ===
+53042:53044       ttyS0     221        Network compose_default  Creating
+53173:53175       ttyS0     222        Network compose_default  Created
+53180:53182       ttyS0     223        Container compose-app-1  Creating
+53631:53633       ttyS0     224        Container compose-app-1  Created
+53638:53640       ttyS0     225        Container compose-app-1  Starting
+53652             ttyS0     226       br-d584e891faff: port 1(veth2818c68) entered blocking state
+53654             ttyS0     227       br-d584e891faff: port 1(veth2818c68) entered disabled state
+53656             ttyS0     228       veth2818c68: entered allmulticast mode
+53658             ttyS0     229       veth2818c68: entered promiscuous mode
+56630             ttyS0     230       eth0: renamed from veth22cea70
+56656             ttyS0     231       br-d584e891faff: port 1(veth2818c68) entered blocking state
+56658             ttyS0     232       br-d584e891faff: port 1(veth2818c68) entered forwarding state
+57953:57955       ttyS0     233        Container compose-app-1  Started
+59174:59176       ttyS0     234       app | === bombadil: libvoidstar dlopen successful!
+59189:59193       ttyS0     235       app | === bombadil: bombadil 0.8.0
+59254             ttyS0     236       eth0: Caught tx_queue_len zero misconfig
+93854:93856       ttyS0     237       app | === bombadil: ANTITHESIS_OUTPUT_DIR=/.machine/output/drop
+94017:94019       ttyS0     238       app | === bombadil: loaded /usr/lib/libvoidstar.so
+290234:290236     ttyS0     239       app | === bombadil: nano exited 1
