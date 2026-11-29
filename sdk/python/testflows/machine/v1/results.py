@@ -1634,6 +1634,8 @@ class DecisionsInfo(_Record):
         recorded (bool): Whether the run records a change.
         records_lost (int): Records the machine read too late, missing from
             the output sources `decisions` and `coverage`.
+        intercepting (bool): Whether the random draws of programs started
+            now are decisions, as `Decisions.intercept` sets it.
         rules (tuple[DecisionRule, ...]): The rules, in the order they
             answer.
     """
@@ -1645,6 +1647,7 @@ class DecisionsInfo(_Record):
     off: tuple[str, ...]
     recorded: bool
     records_lost: int
+    intercepting: bool
     rules: tuple[DecisionRule, ...]
 
 
@@ -3136,6 +3139,7 @@ def decisions(doc: dict[str, Any]) -> DecisionsInfo:
         off=tuple(str(p) for p in doc["off"]),
         recorded=bool(doc["recorded"]),
         records_lost=int(doc.get("records_lost") or 0),
+        intercepting=bool(doc.get("intercepting")),
         rules=tuple(
             DecisionRule(
                 number=int(r["rule"]),

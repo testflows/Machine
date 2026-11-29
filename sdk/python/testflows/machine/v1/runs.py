@@ -7775,6 +7775,34 @@ class Decisions:
             )
         return results.decisions(_decisions.as_json(state))
 
+    def intercept(self, on: bool = True) -> results.DecisionsInfo:
+        """Make the random draws of programs started after this call
+        decisions, as `machine decisions --intercept` does.
+
+        A draw of `rand` of libc or of `random` of Python is a decision at
+        its stack site, such as `random/randbelow/main.py:42/<id>`. With no
+        rule a draw keeps its own value. The machine keeps a setting made
+        before the guest starts until it does.
+
+        Args:
+            on (bool): True intercepts; False stops intercepting.
+
+        Returns:
+            DecisionsInfo: The decisions after the change.
+
+        Raises:
+            Error: The run's guest kernel does not intercept.
+        """
+        bit = _ipc.DECISIONS_ON_INTERCEPT
+        with self._run._client._connection() as client, _translated():
+            state = client.decisions(
+                self._run.id,
+                _ipc.DECISIONS_OP_ON,
+                mask=bit,
+                off=bit if on else 0,
+            )
+        return results.decisions(_decisions.as_json(state))
+
     def add(
         self,
         kind: str,
