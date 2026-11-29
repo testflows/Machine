@@ -1652,6 +1652,30 @@ class DecisionsInfo(_Record):
 
 
 @dataclass(frozen=True)
+class DecisionFunction(_Record):
+    """A return instruction of an intercepted function, as
+    `Decisions.functions` lists them.
+
+    Attributes:
+        number (int): Its number, as `Decisions.delete_function` takes it.
+        name (str): The level of its sites, random/<name>/<caller>.
+        ret (int): The return instruction's address in the task found in.
+        start (int): The function's first byte there.
+        end (int): The byte after its last.
+        range (int): Its values, 0 to range - 1; 0 for all of 64 bits.
+        at_tgid (int): The tgid the addresses are of.
+    """
+
+    number: int
+    name: str
+    ret: int
+    start: int
+    end: int
+    range: int
+    at_tgid: int
+
+
+@dataclass(frozen=True)
 class DecisionSite(_Record):
     """A site where a program made decisions, as `Decisions.sites` lists
     them.
@@ -3154,6 +3178,22 @@ def decisions(doc: dict[str, Any]) -> DecisionsInfo:
             )
             for r in doc["rules"]
         ),
+    )
+
+
+def decision_functions(doc: dict[str, Any]) -> tuple[DecisionFunction, ...]:
+    """The public form of the functions intercepted at their returns."""
+    return tuple(
+        DecisionFunction(
+            number=int(f["function"]),
+            name=str(f["name"]),
+            ret=int(f["ret"]),
+            start=int(f["start"]),
+            end=int(f["end"]),
+            range=int(f["range"]),
+            at_tgid=int(f["at_tgid"]),
+        )
+        for f in doc["functions"]
     )
 
 

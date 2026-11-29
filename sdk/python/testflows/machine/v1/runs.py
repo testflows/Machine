@@ -73,6 +73,7 @@ from testflows.machine._core import machines as _machines
 from testflows.machine._core import parsers as _parsers
 from testflows.machine._core import containers as _containers
 from testflows.machine._core import coverage as _coverage
+from testflows.machine._core import decision_functions as _decision_functions
 from testflows.machine._core import decision_rules as _decision_rules
 from testflows.machine._core import decisions as _decisions
 from testflows.machine._core import net as _net
@@ -7911,6 +7912,63 @@ class Decisions:
             if any(s.container for s in sites.sites):
                 names = _decisions.container_names(client.containers(self._run.id))
         return results.decision_sites(_decisions.sites_as_json(sites, names, overflow))
+
+    def functions(self) -> tuple[results.DecisionFunction, ...]:
+        """List the functions whose return values are decisions, as `machine
+        decisions functions` does, one for each return instruction.
+
+        Returns:
+            tuple[DecisionFunction, ...]: The functions intercepted.
+        """
+        with self._run._client._connection() as client, _translated():
+            found = _decision_functions.listed(client, self._run.id)
+        return results.decision_functions(_decision_functions.as_json(found))
+
+    def add_functions(
+        self, tid: int, *names: str, go: bool = False, range_: int = 0
+    ) -> tuple[results.DecisionFunction, ...]:
+        """Intercept functions of a running program, as `machine decisions
+        functions add` does: each return value is a decision at
+        random/<function>/<caller>, the function's own value with no rule.
+
+        The functions are found by name in the files of task `tid`. Every
+        process of the file is intercepted, those started after included.
+        This reaches a static binary, a Go program, or a program's own
+        generator.
+
+        Args:
+            tid (int): A task that runs the program.
+            *names (str): Function names, as `machine symbols` lists them.
+            go (bool): Intercept the generators of Go's math/rand and
+                math/rand/v2.
+            range_ (int): The values the functions return, 0 to range_ - 1;
+                0 for all of 64 bits.
+
+        Returns:
+            tuple[DecisionFunction, ...]: The functions intercepted.
+
+        Raises:
+            NotFound: No file of the task has a function of the name.
+        """
+        with self._run._client._connection() as client, _translated():
+            found = _decision_functions.add(
+                client, self._run.id, int(tid), list(names), go=go, range_=range_
+            )
+        return results.decision_functions(_decision_functions.as_json(found))
+
+    def delete_function(self, number: int) -> tuple[results.DecisionFunction, ...]:
+        """Stop intercepting a return instruction, as `machine decisions
+        functions delete` does.
+
+        Args:
+            number (int): The function's number, as `functions` lists it.
+
+        Returns:
+            tuple[DecisionFunction, ...]: The functions still intercepted.
+        """
+        with self._run._client._connection() as client, _translated():
+            found = _decision_functions.delete(client, self._run.id, int(number))
+        return results.decision_functions(_decision_functions.as_json(found))
 
 
 class Coverage:
