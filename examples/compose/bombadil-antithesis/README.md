@@ -19,7 +19,7 @@ on a laptop. The dynamically linked build is the one in Antithesis's
 `antithesishq/bombadil` image. That image carries Chromium and is 4 GB, so
 this image takes from it only the `bombadil` binary and the three Nix store
 directories the binary links, glibc, gcc's runtime libraries and libgcc, and
-adds nano. It is 209 MB. The Dockerfile pins Antithesis's image by digest and
+adds nano. It is 211 MB. The Dockerfile pins Antithesis's image by digest and
 checks the nano specification by its SHA-256.
 
 ## Running it
