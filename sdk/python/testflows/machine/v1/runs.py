@@ -4183,7 +4183,7 @@ class Output:
 
         Example:
             >>> for write in run.output.writes(source="/output/keep/app"):
-            ...     print(write.entry_id, write.task, len(write.data))
+            ...     print(write.entry_id, write.comm, len(write.data))
             1706 postgres 4096
 
         Args:

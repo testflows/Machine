@@ -31,7 +31,7 @@ from types import ModuleType
 import testflows.machine
 
 #: The core interface versions this SDK works with.
-CORE_API_VERSIONS = range(1, 2)
+CORE_API_VERSIONS = range(2, 3)
 #: The least revision of that interface this SDK needs. A core from before
 #: revisions has none and counts as 1.
 CORE_API_REVISION = 4

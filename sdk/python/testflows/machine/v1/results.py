@@ -735,7 +735,7 @@ class OutputWrite(_Record):
         tgid (int): The process that wrote them, as the guest numbers it;
             0 for bytes no task wrote, as a device's are.
         tid (int): The thread that wrote them; 0 for no task.
-        task (str): The name the task had when it wrote, such as
+        comm (str): The comm the task had when it wrote, such as
             `postgres`; empty for no task.
     """
 
@@ -745,7 +745,7 @@ class OutputWrite(_Record):
     data: bytes
     tgid: int
     tid: int
-    task: str
+    comm: str
 
 
 def output_write(write: Any) -> OutputWrite:
@@ -757,7 +757,7 @@ def output_write(write: Any) -> OutputWrite:
         data=write.data,
         tgid=write.tgid,
         tid=write.tid,
-        task=write.task,
+        comm=write.comm,
     )
 
 
