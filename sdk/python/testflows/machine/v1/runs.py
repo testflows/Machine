@@ -72,6 +72,9 @@ from testflows.machine._core import log_lines as _log_lines
 from testflows.machine._core import machines as _machines
 from testflows.machine._core import parsers as _parsers
 from testflows.machine._core import containers as _containers
+from testflows.machine._core import coverage as _coverage
+from testflows.machine._core import decision_rules as _decision_rules
+from testflows.machine._core import decisions as _decisions
 from testflows.machine._core import net as _net
 from testflows.machine._core import process as _process
 from testflows.machine._core import profile as _profile
@@ -3334,6 +3337,16 @@ class Run:
     def inject(self) -> "Faults":
         """Faults: Faults injected into the guest's system calls and kernel."""
         return Faults(self)
+
+    @property
+    def decisions(self) -> "Decisions":
+        """Decisions: The rules that answer a program's decisions."""
+        return Decisions(self)
+
+    @property
+    def coverage(self) -> "Coverage":
+        """Coverage: The coverage modules and the edges hit."""
+        return Coverage(self)
 
     @property
     def axis(self) -> "Axis":
@@ -7066,8 +7079,10 @@ class Faults:
                 in `Tasks`, takes its tasks and the processes it forks
                 without exec, from its exec on. `"comm=NAME"` takes the
                 tasks of that comm, `"tid=N"` one task, `"tgid=N"` the tasks
-                of one process, such as a `Process`'s `pid`, and `"all"`
-                every task in the machine.
+                of one process, such as a `Process`'s `pid`,
+                `"container=NAME"` the tasks of a container, named as
+                `Containers` names one, and `"all"` every task in the
+                machine.
             delay (str): How long to hold each call it fires on, as
                 `--delay` takes it: `"5ms"`, or `"0:20ms"` for a time drawn
                 from the span; at most a second, on the guest's clock. ""
@@ -7130,7 +7145,13 @@ class Faults:
                 site="" if subsystem == _faults.SYSCALL else subsystem,
                 errors=",".join(str(e) for e in _listed(errors)),
                 scope=(
-                    _faults.scope_of(in_, _faults.scope_hint(command))
+                    _containers.scope_resolved(
+                        client,
+                        self._run.id,
+                        _faults.scope_of(
+                            in_, _faults.scope_hint(command), containers=True
+                        ),
+                    )
                     if in_
                     else _faults.Scope()
                 ),
@@ -7672,3 +7693,238 @@ class Rng:
         with self._run._client._connection() as client, _translated():
             state = client.rng(self._run.id, seed)
         return results.rng(_rng.as_json(state))
+
+
+class Decisions:
+    """The rules that answer a program's decisions, as `Run.decisions`; not
+    created directly.
+
+    Call it to read the decisions and the rules, as `machine decisions`
+    does. A program decides through the library the machine serves: a
+    random value, a choice of named options, or bytes of an input. The
+    guest kernel answers each decision from the first rule that takes it,
+    or from the default stream of its site. A rule answers from a list, one
+    value, option or input a decision, and stops matching once the list is
+    used up. The run records every rule, so a replay answers the same
+    decisions the same way, and a branch starts with its parent's rules.
+
+    Example:
+        >>> run.decisions.add("random", values=[1, 2, 3], site="level1/boss")
+        1
+        >>> run.decisions.add("choice", values=[1, 0], site="ui.action")
+        2
+        >>> run.decisions.add("bytes", inputs=[b"GET / HTTP/1.0\\r\\n\\r\\n"])
+        3
+        >>> run.decisions().rules[0].used
+        0
+    """
+
+    def __init__(self, run: Run) -> None:
+        self._run = run
+
+    def __call__(self) -> results.DecisionsInfo:
+        """Read the decisions and the rules, as `machine decisions` does.
+
+        Returns:
+            DecisionsInfo: The seed, the decisions, events and new edges
+                counted, and the rules.
+
+        Raises:
+            Conflict: The guest has not started its kernel yet.
+            NotRunning: The run has no machine.
+        """
+        with self._run._client._connection() as client, _translated():
+            state = client.decisions(self._run.id)
+        return results.decisions(_decisions.as_json(state))
+
+    def seed(self, seed: int) -> results.DecisionsInfo:
+        """Seed the default stream again, as `machine decisions seed` does.
+
+        Args:
+            seed (int): The seed, 0 to 2**64 - 1.
+
+        Returns:
+            DecisionsInfo: The decisions after the seed.
+        """
+        with self._run._client._connection() as client, _translated():
+            state = client.decisions(
+                self._run.id, _ipc.DECISIONS_OP_SEED, seed=int(seed)
+            )
+        return results.decisions(_decisions.as_json(state))
+
+    def off(
+        self, *, decisions: Optional[bool] = None, events: Optional[bool] = None
+    ) -> results.DecisionsInfo:
+        """Turn parts of the guest API off or on, as `--no-decisions` and
+        `--events` do.
+
+        Args:
+            decisions (bool or None): True records decisions and asks the
+                rules; False answers every decision from the default stream
+                at full speed. None keeps it.
+            events (bool or None): True writes events; False writes none.
+                None keeps it.
+
+        Returns:
+            DecisionsInfo: The decisions after the change.
+        """
+        mask, off = _decisions.parts_request({"decisions": decisions, "events": events})
+        with self._run._client._connection() as client, _translated():
+            state = client.decisions(
+                self._run.id, _ipc.DECISIONS_OP_OFF, mask=mask, off=off
+            )
+        return results.decisions(_decisions.as_json(state))
+
+    def add(
+        self,
+        kind: str,
+        *,
+        values: Optional[Sequence[int]] = None,
+        inputs: Optional[Sequence[bytes]] = None,
+        site: str = "",
+        in_: str = "all",
+        after: int = 0,
+        options: Optional[str] = None,
+    ) -> int:
+        """Add a rule, as `machine decisions add` does, after every rule
+        there is.
+
+        Args:
+            kind (str): `random`, `choice` or `bytes`.
+            values (Sequence[int] or None): A random rule's values, or a
+                choice rule's indexes into the options.
+            inputs (Sequence[bytes] or None): A bytes rule's inputs; a call
+                takes the next one, cut to the length it asks for.
+            site (str): The site it answers, and the sites under it, such
+                as `level1/boss`; "" for any.
+            in_ (str): Whose decisions it answers, as `Faults.add` takes it.
+            after (int): How many matching decisions go through first.
+            options (str or None): A choice rule's options: the hash
+                `Decisions.sites` shows, or `any`. None pins the options of
+                the site's last choice.
+
+        Returns:
+            int: The rule's number, from 1.
+
+        Raises:
+            InvalidArgument: The list is empty or too long, a choice's index
+                is past its options, or there is no choice at the site yet.
+            Conflict: The last rule is taken, or a run is in progress.
+            NotRunning: The run has no machine.
+        """
+        with self._run._client._connection() as client, _translated():
+            state = _decision_rules.add(
+                client,
+                self._run.id,
+                kind,
+                values=None if values is None else [int(v) for v in values],
+                inputs=None if inputs is None else [bytes(i) for i in inputs],
+                site=site,
+                scope=in_,
+                after=after,
+                options=options,
+            )
+        return state.slot + 1
+
+    def refill(
+        self,
+        number: int,
+        *,
+        values: Optional[Sequence[int]] = None,
+        inputs: Optional[Sequence[bytes]] = None,
+    ) -> results.DecisionsInfo:
+        """Give rule `number` a new list, as `machine decisions refill`
+        does. It answers from the first new value, the decision an
+        exhausted catchpoint stopped at included.
+
+        Args:
+            number (int): The rule's number, from 1.
+            values (Sequence[int] or None): A random or choice rule's list.
+            inputs (Sequence[bytes] or None): A bytes rule's inputs.
+
+        Returns:
+            DecisionsInfo: The decisions after the refill.
+        """
+        with self._run._client._connection() as client, _translated():
+            state = _decision_rules.refill(
+                client,
+                self._run.id,
+                number,
+                values=None if values is None else [int(v) for v in values],
+                inputs=None if inputs is None else [bytes(i) for i in inputs],
+            )
+        return results.decisions(_decisions.as_json(state))
+
+    def delete(self, number: int) -> results.DecisionsInfo:
+        """Delete rule `number`, as `machine decisions delete` does. Its
+        decisions go to the rules after it, or to the default stream.
+
+        Args:
+            number (int): The rule's number, from 1.
+
+        Returns:
+            DecisionsInfo: The decisions after the delete.
+        """
+        with self._run._client._connection() as client, _translated():
+            state = _decision_rules.delete(client, self._run.id, number)
+        return results.decisions(_decisions.as_json(state))
+
+    def sites(self) -> tuple[results.DecisionSite, ...]:
+        """List the sites where programs made decisions, as `machine
+        decisions sites` does, each choice site with its options.
+
+        Returns:
+            tuple[DecisionSite, ...]: The sites.
+        """
+        with self._run._client._connection() as client, _translated():
+            sites = client.decision_sites(self._run.id)
+            overflow = client.decisions(self._run.id).overflow
+            names: dict[str, str] = {}
+            if any(s.container for s in sites.sites):
+                names = _decisions.container_names(client.containers(self._run.id))
+        return results.decision_sites(_decisions.sites_as_json(sites, names, overflow))
+
+
+class Coverage:
+    """The coverage of a run's programs, as `Run.coverage`; not created
+    directly.
+
+    Call it to list the modules, as `machine coverage` does. A program built
+    with coverage instrumentation registers its modules through the library
+    the machine serves. The machine records an edge the first time any
+    process of the program hits it, and a branch has its parent's edges, so
+    an edge is new once along a lineage. `Run.run(until="coverage=+1")`
+    runs to the next new edge, and `Run.fork(at="coverage:N")` forks at one.
+
+    Example:
+        >>> run.coverage().modules[0].hit
+        15
+        >>> run.coverage.edges(1)
+        (1, 2, 3)
+    """
+
+    def __init__(self, run: Run) -> None:
+        self._run = run
+
+    def __call__(self) -> results.CoverageInfo:
+        """List the coverage modules, as `machine coverage` does.
+
+        Returns:
+            CoverageInfo: The modules and their edges hit.
+        """
+        with self._run._client._connection() as client, _translated():
+            shown = client.coverage(self._run.id)
+        return results.coverage(_coverage.as_json(shown))
+
+    def edges(self, module: int) -> tuple[int, ...]:
+        """List the edges hit of module `module`, as `machine coverage RUN
+        MODULE` does.
+
+        Args:
+            module (int): The module's number, from 1.
+
+        Returns:
+            tuple[int, ...]: The edges hit, in order.
+        """
+        with self._run._client._connection() as client, _translated():
+            return client.coverage_edges(self._run.id, module)

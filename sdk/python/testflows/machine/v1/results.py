@@ -1592,6 +1592,121 @@ class RngInfo(_Record):
 
 
 @dataclass(frozen=True)
+class DecisionRule(_Record):
+    """A rule that answers a program's decisions, as `Decisions.__call__`
+    lists them.
+
+    Attributes:
+        number (int): Its number, from 1, which `Decisions.delete` and
+            `Decisions.refill` take.
+        kind (str): `random`, `choice` or `bytes`.
+        site (str): The site it answers, and the sites under it; "" for any.
+        in_ (str): Whose decisions it answers, as `in_` takes it.
+        options (str or None): A choice rule's options, the hash of the
+            options it was written for, or `any`; None for another kind.
+        after (int): How many matching decisions go through first.
+        values (int): Its values, or a bytes rule's inputs.
+        used (int): The values or inputs it answered with.
+        matched (int): The decisions it matched.
+    """
+
+    number: int
+    kind: str
+    site: str
+    in_: str
+    options: Optional[str]
+    after: int
+    values: int
+    used: int
+    matched: int
+
+
+@dataclass(frozen=True)
+class DecisionsInfo(_Record):
+    """A run's decisions, as `Decisions.__call__` read them.
+
+    Attributes:
+        seed (int): The seed of the default stream.
+        decisions (int): The decisions made, the last decision's sequence.
+        events (int): The events written.
+        edges (int): The new edges recorded.
+        off (tuple[str, ...]): The parts of the guest API turned off.
+        recorded (bool): Whether the run records a change.
+        records_lost (int): Records the machine read too late, missing from
+            the output sources `decisions` and `coverage`.
+        rules (tuple[DecisionRule, ...]): The rules, in the order they
+            answer.
+    """
+
+    seed: int
+    decisions: int
+    events: int
+    edges: int
+    off: tuple[str, ...]
+    recorded: bool
+    records_lost: int
+    rules: tuple[DecisionRule, ...]
+
+
+@dataclass(frozen=True)
+class DecisionSite(_Record):
+    """A site where a program made decisions, as `Decisions.sites` lists
+    them.
+
+    Attributes:
+        site (str): The site, a path of names such as `level1/enemy`.
+        id (int): Its id.
+        decisions (int): The program's decisions there.
+        program (str): The program's path; "" for none.
+        container (str): The program's container, by name; "" for none.
+        options (str or None): A choice site's options, the hash a choice
+            rule is pinned to; None for no choice there.
+        option_names (tuple[str, ...]): Those options by index.
+    """
+
+    site: str
+    id: int
+    decisions: int
+    program: str
+    container: str
+    options: Optional[str]
+    option_names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class CoverageModule(_Record):
+    """A module of coverage, as `Coverage.__call__` lists them.
+
+    Attributes:
+        module (int): Its number, from 1, which `Coverage.edges` takes.
+        kind (str): `sdk`, a module an SDK registered, or `guards`, a
+            program built with sanitizer coverage.
+        name (str): Its symbol file name, or the guards' file.
+        edges (int): Its edges.
+        hit (int): The edges hit along the run's lineage.
+    """
+
+    module: int
+    kind: str
+    name: str
+    edges: int
+    hit: int
+
+
+@dataclass(frozen=True)
+class CoverageInfo(_Record):
+    """A run's coverage, as `Coverage.__call__` read it.
+
+    Attributes:
+        modules (tuple[CoverageModule, ...]): The modules.
+        refused (int): Modules the machine had no room for.
+    """
+
+    modules: tuple[CoverageModule, ...]
+    refused: int
+
+
+@dataclass(frozen=True)
 class Vcpu(_Record):
     """Where a vCPU stopped, as `Run.vcpu` read it.
 
@@ -2033,6 +2148,8 @@ class Fault(_Record):
         function (str): A function fault's function; "" for another.
         returns (int or None): The value a function fault returns in place
             of running; None for another fault.
+        container (str): The id of the container whose tasks' calls it acts
+            on; "" for any.
     """
 
     number: int
@@ -2062,6 +2179,7 @@ class Fault(_Record):
     left_ns: int = 0
     function: str = ""
     returns: Optional[int] = None
+    container: str = ""
 
 
 @dataclass(frozen=True)
@@ -2981,6 +3099,7 @@ def faults(rows: list[dict[str, Any]]) -> tuple[Fault, ...]:
             tgid=int(r["tgid"]),
             path=str(r["path"]),
             comm=str(r["comm"]),
+            container=str(r.get("container", "")),
             after=int(r["after"]),
             times=int(r["times"]),
             prob=float(r["prob"]),
@@ -3004,6 +3123,66 @@ def faults(rows: list[dict[str, Any]]) -> tuple[Fault, ...]:
             returns=None if r["return"] is None else int(r["return"]),
         )
         for r in rows
+    )
+
+
+def decisions(doc: dict[str, Any]) -> DecisionsInfo:
+    """The public form of a run's decisions and rules."""
+    return DecisionsInfo(
+        seed=int(doc["seed"]),
+        decisions=int(doc["decisions"]),
+        events=int(doc["events"]),
+        edges=int(doc["edges"]),
+        off=tuple(str(p) for p in doc["off"]),
+        recorded=bool(doc["recorded"]),
+        records_lost=int(doc.get("records_lost") or 0),
+        rules=tuple(
+            DecisionRule(
+                number=int(r["rule"]),
+                kind=str(r["kind"]),
+                site=str(r["site"]),
+                in_=str(r["in"]),
+                options=None if r.get("options") is None else str(r["options"]),
+                after=int(r["after"]),
+                values=int(r["values"]),
+                used=int(r["consumed"]),
+                matched=int(r["matched"]),
+            )
+            for r in doc["rules"]
+        ),
+    )
+
+
+def decision_sites(doc: dict[str, Any]) -> tuple[DecisionSite, ...]:
+    """The public form of the sites where programs made decisions."""
+    return tuple(
+        DecisionSite(
+            site=str(s["site"]),
+            id=int(str(s["id"]), 16),
+            decisions=int(s["decisions"]),
+            program=str(s["program"]),
+            container=str(s["container"]),
+            options=None if s.get("options") is None else str(s["options"]),
+            option_names=tuple(str(n) for n in s.get("option_names") or ()),
+        )
+        for s in doc["sites"]
+    )
+
+
+def coverage(doc: dict[str, Any]) -> CoverageInfo:
+    """The public form of a run's coverage modules."""
+    return CoverageInfo(
+        modules=tuple(
+            CoverageModule(
+                module=int(m["module"]),
+                kind=str(m["kind"]),
+                name=str(m["name"]),
+                edges=int(m["edges"]),
+                hit=int(m["hit"]),
+            )
+            for m in doc["modules"]
+        ),
+        refused=int(doc["refused"]),
     )
 
 
