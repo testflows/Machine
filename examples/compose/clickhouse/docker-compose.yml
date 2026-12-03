@@ -14,7 +14,7 @@
 
 services:
   # The mount path stays inside the project: one anywhere else arrives empty
-  # in the guest, and `disks build` refuses it before it packs anything.
+  # in the machine, and `disks build` refuses it before it packs anything.
   clickhouse:
     image: clickhouse/clickhouse-server:24.8.14.39-alpine
     environment:
@@ -25,7 +25,7 @@ services:
     volumes:
       - ./config.xml:/etc/clickhouse-server/config.xml:ro
     healthcheck:
-      # ClickHouse takes tens of seconds of guest time to accept connections;
+      # ClickHouse takes tens of seconds of machine time to accept connections;
       # a client that sleeps and retries races it.
       test: ["CMD", "clickhouse-client", "-q", "SELECT 1"]
       interval: 2s

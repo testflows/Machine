@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # A test suite that drives docker compose ITSELF. `regression.py` brings up its
-# own project inside the guest, so the runner needs this machine's docker, and
+# own project inside the machine, so the runner needs this machine's docker, and
 # the sources at the SAME path the daemon sees: compose resolves a bind source
 # on the daemon's filesystem, not in the container that asked for it.
 services:

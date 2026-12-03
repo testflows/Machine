@@ -1741,16 +1741,17 @@ class Run:
         to: "str | results.Point | results.Place | results.Checkpoint | None" = None,
         pid: Optional[int] = None,
         container: Optional[str] = None,
-        in_guest: bool = False,
+        in_machine: bool = False,
         within: str = "30m",
         timeout: Optional[float] = None,
     ) -> results.Profile:
         """Sample what the run executes and return where the time went, as
         `machine profile` does.
 
-        The machine samples each CPU at every timer interrupt, 250 times a
-        second, and nothing runs in the run for it. Without `from_` the
-        run is driven for `duration` and sampled as it runs. With `from_`
+        The profiler samples each vCPU from outside the machine at every
+        timer interrupt, 250 times a second, so nothing runs in the machine
+        for it. Without `from_` the run is driven for `duration` and sampled
+        as it runs. With `from_`
         a stretch the run already recorded is profiled: it is replayed on
         a branch, which is deleted after, and the run is not changed. A
         stretch profiled twice gives the same samples.
@@ -1785,8 +1786,8 @@ class Run:
             container (str, optional): The container to show, by its name
                 or by the name of its Compose service; None for the
                 machine itself.
-            in_guest (bool, optional): Sample with a process in the run in
-                place of the machine. It names the functions of the kernel
+            in_machine (bool, optional): Sample with a process in the
+                machine instead. It names the functions of the kernel
                 and a program not yet written to the disk. The process
                 is part of the run. Not with `from_`. Defaults to False.
             within (str, optional): The machine time a question to a
@@ -1799,7 +1800,7 @@ class Run:
 
         Raises:
             InvalidArgument: `duration` or `pid` is not valid, `to` is
-                given without `from_`, or `in_guest` with it.
+                given without `from_`, or `in_machine` with it.
             NotRunning: The run has no machine, and no `from_` was given.
             Conflict: The profile was not taken: a container or a pid the
                 run does not have, or a replay that did not reproduce the
@@ -1814,10 +1815,10 @@ class Run:
         ends = self._point("to", to)
         if begins is None and ends is not None:
             raise InvalidArgument("to ends a recorded stretch, which from_ begins.")
-        if in_guest and begins is not None:
+        if in_machine and begins is not None:
             raise InvalidArgument(
-                "in_guest samples a run as it runs. A recorded stretch is"
-                " sampled by the machine."
+                "in_machine samples a run as it runs. A recorded stretch is"
+                " sampled from outside the machine."
             )
         with self._client._connection() as client, _translated():
             if begins is not None:
@@ -1831,8 +1832,8 @@ class Run:
                     within_ns=bound,
                     timeout_s=timeout,
                 )
-            elif in_guest:
-                found = _profile.in_guest(
+            elif in_machine:
+                found = _profile.in_machine(
                     client,
                     self._id,
                     duration_ms=max(sampled // _profile._NS_PER_MS, 1),

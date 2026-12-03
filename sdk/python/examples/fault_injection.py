@@ -13,12 +13,12 @@
 # limitations under the License.
 """Inject faults: fail a program's system calls and its disk writes.
 
-A syscall fault makes a guest system call return an error without running.
-The guest kernel decides at each call, so the program sees the error the
+A syscall fault makes a system call in the machine return an error without
+running. The machine's kernel decides at each call, so the program sees the error the
 way a real failure reaches it, and a replay fails the same calls. Each
 fault counts the calls it matched and the calls it fired on.
 
-A disk fault fails a block request of the guest's disk. A request is the
+A disk fault fails a block request of the machine's disk. A request is the
 submitting task's, so a write a program syncs is that program's.
 
     python fault_injection.py --disk app

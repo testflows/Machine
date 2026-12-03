@@ -31,7 +31,7 @@ from types import ModuleType
 import testflows.machine
 
 #: The core interface versions this SDK works with.
-CORE_API_VERSIONS = range(2, 3)
+CORE_API_VERSIONS = range(3, 4)
 #: The least revision of that interface this SDK needs. A core from before
 #: revisions has none and counts as 1.
 CORE_API_REVISION = 7
@@ -45,6 +45,7 @@ CORE_DIR = os.path.join("~", ".testflows", "machine", "sdk")
 CORE_ENV = "TESTFLOWS_MACHINE_CORE"
 
 _INSTALLER = "curl https://testflows.com/machine/install -fsS | bash"
+_SDK_UPDATE = "pip3 install -U testflows.machine"
 #: Modules whose absence means the core is not importable. Any other import
 #: failure is a core that is present and cannot load, and keeps its own error.
 _CORE_MODULES = ("testflows", "testflows.machine", CORE_MODULE)
@@ -99,11 +100,22 @@ def _core() -> ModuleType:
 _loaded = _core()
 _found = getattr(_loaded, "API_VERSION", None)
 if _found not in CORE_API_VERSIONS:
+    # A core newer than every version this SDK knows needs a newer SDK; an
+    # older one needs the client's installer to update the core.
+    _newer = isinstance(_found, int) and _found >= CORE_API_VERSIONS.stop
+    _needs = (
+        f"{CORE_API_VERSIONS.start}"
+        if len(CORE_API_VERSIONS) == 1
+        else f"{CORE_API_VERSIONS.start} to {CORE_API_VERSIONS.stop - 1}"
+    )
     raise ImportError(
         f"The TestFlows Machine Python SDK Core has interface version {_found};"
-        f" this SDK needs {CORE_API_VERSIONS.start} to"
-        f" {CORE_API_VERSIONS.stop - 1}."
-        f" Update it with the TestFlows Machine client {_INSTALLER}"
+        f" this SDK needs {_needs}."
+        + (
+            f" Update the SDK {_SDK_UPDATE}"
+            if _newer
+            else f" Update it with the TestFlows Machine client {_INSTALLER}"
+        )
     )
 _revision = getattr(_loaded, "API_REVISION", 1)
 if _revision < CORE_API_REVISION:

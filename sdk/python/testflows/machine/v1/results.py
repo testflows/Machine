@@ -407,9 +407,10 @@ class State(_Record):
             forks, and a drive is refused until `start` at a checkpoint.
             A run with no machine reads as the run list shows it, `stopped`
             for one that was stopped.
-        activity (str): What it is busy with: `idle`, `running`,
-            `checkpointing`, `replaying` and so on. Empty for a run with no
-            machine.
+        activity (str): What its vCPUs are doing: `idle`, `sched_wait`
+            waiting for a command, `executing` the machine's code, `io`,
+            `mmio`, `halted`, `stopping`, `paused` or `starting`. Empty for
+            a run with no machine.
         cpus (int): vCPUs.
         vcpu (int): The vCPU that recorded the newest entry.
         mem (int): The machine's memory in MB.
@@ -515,7 +516,7 @@ class RunInfo(_Record):
             with no other stop; 0 for the default, 100,000,000.
         irq_wait (int): How many branches a dispatch runs while an
             interrupt waits for the vCPU to take it; 0 for the default, 200.
-        guest_kernel (str): The version of the kernel the run boots;
+        kernel_version (str): The version of the kernel the run boots;
             empty for a run that boots firmware.
         machine_abi (int, optional): The oldest machine ABI the run's
             entries were recorded under, fixed when the run was created;
@@ -564,7 +565,7 @@ class RunInfo(_Record):
     dispatch_bound: int = 0
     fast_backstop: int = 0
     irq_wait: int = 0
-    guest_kernel: str = ""
+    kernel_version: str = ""
     machine_abi: Optional[int] = None
     machine_abi_max: Optional[int] = None
 
@@ -1380,7 +1381,7 @@ def run_info(d: _ipc.DescribeInfo) -> RunInfo:
         dispatch_bound=d.dispatch_bound,
         fast_backstop=d.fast_backstop,
         irq_wait=d.irq_wait,
-        guest_kernel=d.guest_kernel,
+        kernel_version=d.kernel_version,
         machine_abi=d.machine_abi,
         machine_abi_max=d.machine_abi_max,
     )
@@ -1584,13 +1585,13 @@ class RngInfo(_Record):
     Attributes:
         seed (int): The seed the device's generator is from: the run's
             `rng_seed`, or the last seed given since.
-        guest_reseeds (bool): Whether the machine's kernel reseeds its own
+        kernel_reseeds (bool): Whether the machine's kernel reseeds its own
             generator from a seed at once. A kernel that does not
             takes it at its own next reseed.
     """
 
     seed: int
-    guest_reseeds: bool
+    kernel_reseeds: bool
 
 
 @dataclass(frozen=True)
@@ -3237,7 +3238,7 @@ def coverage(doc: dict[str, Any]) -> CoverageInfo:
 def rng(doc: dict[str, Any]) -> RngInfo:
     """The public form of the RNG device's seed."""
     return RngInfo(
-        seed=int(doc.get("seed") or 0), guest_reseeds=bool(doc.get("guest_reseeds"))
+        seed=int(doc.get("seed") or 0), kernel_reseeds=bool(doc.get("kernel_reseeds"))
     )
 
 

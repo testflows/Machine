@@ -39,7 +39,7 @@ services:
       PGPASSWORD: secret
     volumes:
       # The mount path stays inside the project: one anywhere else arrives
-      # empty in the guest, and `disks build` refuses it before it packs
+      # empty in the machine, and `disks build` refuses it before it packs
       # anything.
       - ./queries.sql:/queries.sql:ro
     # ON_ERROR_STOP makes a failed query the client's exit code, and so the
