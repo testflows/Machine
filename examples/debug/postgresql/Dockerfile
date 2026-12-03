@@ -20,7 +20,7 @@
 # server is the server as it ships: its symbol table, function names and no
 # arguments or lines. debug adds the server's debug information from PGDG's
 # postgresql-17-dbgsym: arguments, locals, types and source lines. Both carry
-# GDB, for a session of GDB inside the machine; the machine's own debugger
+# GDB, for a session of GDB inside the machine; Machine's own debugger
 # needs none.
 
 FROM --platform=linux/amd64 postgres:17.11 AS server

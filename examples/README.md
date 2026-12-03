@@ -138,8 +138,8 @@ cd compose/clickhouse && docker compose up --abort-on-container-exit
 [debug/](debug/README.md) has two database servers to debug in a machine,
 each as it ships and with its debug information:
 [ClickHouse](debug/clickhouse/README.md) and
-[PostgreSQL](debug/postgresql/README.md). The machine's own debugger stops
-a query's thread from outside the guest, prints its arguments and watches
+[PostgreSQL](debug/postgresql/README.md). Machine's own debugger stops
+a query's thread from outside the machine, prints its arguments and watches
 its variables, and GDB in the image attaches from inside. The run records
 every stop, so a rewind returns to it.
 

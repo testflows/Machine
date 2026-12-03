@@ -1,8 +1,8 @@
 # postgresql
 
 A PostgreSQL 17.11 server in a machine, with a client session that sends a
-query every second. The machine's own debugger stops the session's backend
-from outside the guest, and GDB in the image attaches to it from inside. The
+query every second. Machine's own debugger stops the session's backend
+from outside the machine, and GDB in the image attaches to it from inside. The
 run records every stop, so a checkpoint, a rewind or a replay returns to it.
 
 | File | What it is |
@@ -53,7 +53,7 @@ machine tasks pg
 The client session is `psql`, and its backend is the `postgres` task after
 it: tid 292 here. The commands below name it.
 
-## 4. The machine's debugger
+## 4. Machine's debugger
 
 Run the backend to the function that runs a simple query, and keep a
 checkpoint there:
@@ -180,7 +180,7 @@ $1 = 0x556cd01e6838 "SELECT count(*) FROM generate_series(1, 100000);"
 [Inferior 1 (process 85) detached]
 ```
 
-GDB and the machine's debugger read the same debug information, and say
+GDB and Machine's debugger read the same debug information, and say
 the same frames, arguments and lines.
 
 GDB runs as `postgres`, the server's user. The container has no
@@ -206,7 +206,7 @@ machine rewind pg to ^query
 
 - The debug package must be of the server's exact build. A debugger takes
   it only when its build id is the server's.
-- The machine's debugger needs nothing in the image. GDB, `gdb.sh` and
+- Machine's debugger needs nothing in the image. GDB, `gdb.sh` and
   `procps` are there for the GDB sections alone.
 - A run holds 3 hardware breakpoints and watchpoints, which `run --until
   write=` and GDB's `watch` share.

@@ -1,8 +1,8 @@
 # clickhouse
 
 A ClickHouse® 26.8.31.2 server in a machine, with a client that sends a query
-every second. The machine's own debugger stops the server's threads from
-outside the guest, and GDB in the image attaches to the server from inside.
+every second. Machine's own debugger stops the server's threads from
+outside the machine, and GDB in the image attaches to the server from inside.
 The run records every stop, so a checkpoint, a rewind or a replay returns to
 it.
 
@@ -69,7 +69,7 @@ machine tasks ch
 The server is tgid 212 here. A query runs in one of its threads, which a stop
 names.
 
-## 5. The machine's debugger
+## 5. Machine's debugger
 
 Run the server until a query reaches a line of `executeQuery`, and keep a
 checkpoint there:
@@ -218,7 +218,7 @@ GDB runs as `clickhouse`, the server's user. The container has no
 `CAP_SYS_PTRACE`, so only a process of the same user can attach. On
 `clickhouse-debug` GDB reads the server's 1.7GB of debug information first:
 it holds about 3.8GB, so give the machine `--mem 12288`, and the first
-breakpoint takes about 13 minutes. The machine's debugger reads a unit of it
+breakpoint takes about 13 minutes. Machine's debugger reads a unit of it
 at a time and needs no memory of the machine.
 
 ## 7. GDB that stays attached
@@ -240,7 +240,7 @@ machine rewind ch to ^query
 - The debug package must be of the server's exact build. A debugger takes
   `/usr/lib/debug/usr/bin/clickhouse.debug` only when its build id is the
   server's.
-- The machine's debugger needs nothing in the image. GDB, `gdb.sh` and
+- Machine's debugger needs nothing in the image. GDB, `gdb.sh` and
   `procps` are there for the GDB sections alone.
 - A run holds 3 hardware breakpoints and watchpoints. `run --until write=`,
   `machine watch` and GDB's `hbreak` and `watch` share them. One more makes

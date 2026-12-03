@@ -16,11 +16,11 @@ a query every second, so the query path runs without one being sent.
 
 | Way | What it needs | What it is for |
 |---|---|---|
-| The machine's debugger | Nothing in the image | Stops, steps, prints and watches from outside the guest. The run records every stop: a checkpoint, a rewind or a replay returns to it |
+| Machine's debugger | Nothing in the image | Stops, steps, prints and watches from outside the machine. The run records every stop: a checkpoint, a rewind or a replay returns to it |
 | GDB, a command at a time | GDB in the image | `machine exec run` attaches GDB, runs its commands and detaches |
 | GDB that stays attached | GDB in the image | One GDB session the commands of several `machine exec` feed |
 
-The machine's debugger reads the program files on the machine's disk, and
+Machine's debugger reads the program files on the machine's disk, and
 GDB reads them in the container. Both read the same debug information.
 
 ## With and without debug information
@@ -36,4 +36,4 @@ exact build gives the rest. A debugger takes it only when its build id is
 the server's.
 
 See [Debugging](https://testflows.com/docs/machine/#debugging) for every
-command of the machine's debugger.
+command of Machine's debugger.

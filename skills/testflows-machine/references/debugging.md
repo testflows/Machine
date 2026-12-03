@@ -1,4 +1,4 @@
-# Debugging: the machine's debugger and GDB inside the machine
+# Debugging: Machine's debugger and GDB inside the machine
 
 The machine is stopped between commands, so nothing moves while you look,
 and any point of any run can be debugged. Build the program with `-g` for
