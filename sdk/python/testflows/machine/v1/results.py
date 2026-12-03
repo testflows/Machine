@@ -198,8 +198,8 @@ class Entry(_Record):
             the dispatch ran its instructions, `IO`, `MMIO`, `HLT`,
             `PAUSE`, `HYPERCALL`, `SHUTDOWN` and so on. When the log recorded a
             different event, it follows in parentheses: `IO (EXIT_SHUTDOWN)`
-            for a guest that reset through the keyboard controller.
-        rip (int): The guest instruction address it stopped at.
+            for a machine that reset through the keyboard controller.
+        rip (int): The instruction address it stopped at.
     """
 
     vcpu: int
@@ -319,12 +319,12 @@ class Diff(_Record):
         diverged (tuple[dict[str, str], ...]): One `{section, a, b}` object
             per machine component whose state differs; empty when they
             match. `section` names the component: `regs` the registers,
-            `mem_hash` the guest memory, `rcb` the retired branch count,
+            `mem_hash` the machine's memory, `rcb` the retired branch count,
             and the rest a device or a part of the vCPU's state.
-        memory_compared (bool): Whether the guest memory was compared.
+        memory_compared (bool): Whether the machine's memory was compared.
             False when one entry hashed it and the other did not; then
             `converged` says nothing about memory.
-        disk_compared (bool): Whether the guest's disk was compared, on the
+        disk_compared (bool): Whether the machine's disk was compared, on the
             same terms as `memory_compared`.
     """
 
@@ -363,10 +363,10 @@ class Listing(_Record):
 
     Attributes:
         state (str): The run's state when listed: `running`, `paused`,
-            `halted` once the guest shut itself down, `stopped`, `unsaved`,
+            `halted` once the machine shut itself down, `stopped`, `unsaved`,
             `killed`, `died`, `terminated` and so on.
         cpus (int): vCPUs.
-        mem (int): Guest memory in MB.
+        mem (int): The machine's memory in MB.
         disk (str): The disk it boots.
         created_at (int): When it was created, in Unix seconds.
         depth (int, optional): Forks from its root; 0 for a root. None in a
@@ -403,7 +403,7 @@ class State(_Record):
 
     Attributes:
         state (str): `running`, `paused`, `halted`, `read-only` and so on.
-            A `halted` guest shut itself down: the machine still reads and
+            A `halted` machine shut itself down: it still reads and
             forks, and a drive is refused until `start` at a checkpoint.
             A run with no machine reads as the run list shows it, `stopped`
             for one that was stopped.
@@ -412,13 +412,13 @@ class State(_Record):
             machine.
         cpus (int): vCPUs.
         vcpu (int): The vCPU that recorded the newest entry.
-        mem (int): Guest memory in MB.
+        mem (int): The machine's memory in MB.
         entry_id (int): The newest entry.
         vtime (int): The run's virtual time there, in nanoseconds.
         vtime_offset (int): Orders the entries that share one `vtime`.
         host_cpu (int): The host CPU the machine is on; -1 before it is
             placed.
-        switch_prev_tid (int): At a guest scheduling decision, the task
+        switch_prev_tid (int): At a scheduling decision of the kernel, the task
             leaving the CPU; 0 when the machine is not at one.
         switch_next_tid (int): The task taking the CPU there.
         plan (tuple[str, ...]): The clauses the last drive drew from, one
@@ -455,8 +455,9 @@ class RunInfo(_Record):
         name (str): The run's name; a branch's is `root/branch`.
         state (str): The state when read, as `Listing.state` names it.
         cpus (int): vCPUs.
-        mem (int): Guest memory in MB.
-        mem_type (str): Guest memory backing: `auto` or `hugepages`.
+        mem (int): The machine's memory in MB.
+        mem_type (str): The machine's memory backing: `auto` or
+            `hugepages`.
         mem_mode (str): How a cold restore maps memory: `auto`, `map` or
             `lazy`.
         disk_id (str): The content hash of the disk it boots, which stays
@@ -464,11 +465,11 @@ class RunInfo(_Record):
             `Client.create` take the NAME; this is what the run holds.
         fs_sync (bool): Whether the root filesystem is mounted `sync`.
         fs_dirsync (bool): Whether it is mounted `dirsync`.
-        rng (bool): Whether the guest has a virtio RNG.
+        rng (bool): Whether the machine has a virtio RNG.
         rng_seed (int): The RNG's seed.
         limit (int): Conditional branches a fast dispatch may run, steps in
             step mode; 0 for no limit.
-        vtime_base (int): The guest's clock at boot, in Unix seconds.
+        vtime_base (int): The machine's clock at boot, in Unix seconds.
         vtime_rate (str): How fast virtual time runs against instructions,
             `n/d`.
         vtime_io_cost (int): Virtual nanoseconds each I/O exit costs.
@@ -513,7 +514,7 @@ class RunInfo(_Record):
         fast_backstop (int): How many instructions a fast dispatch may run
             with no other stop; 0 for the default, 100,000,000.
         irq_wait (int): How many branches a dispatch runs while an
-            interrupt waits for the guest to take it; 0 for the default, 200.
+            interrupt waits for the vCPU to take it; 0 for the default, 200.
         guest_kernel (str): The version of the kernel the run boots;
             empty for a run that boots firmware.
         machine_abi (int, optional): The oldest machine ABI the run's
@@ -610,7 +611,7 @@ class Command(_Record):
 
 @dataclass(frozen=True)
 class Exit(_Record):
-    """A guest task that has exited, as `Tasks.exits` lists it.
+    """A task of the machine that has exited, as `Tasks.exits` lists it.
 
     `exit_code` is the kernel's encoding, with `signal` and `status` beside
     it: code checking for a crash reads the pair, code checking a program's
@@ -619,7 +620,7 @@ class Exit(_Record):
     Attributes:
         tid (int): The thread that exited.
         tgid (int): Its process.
-        exit_code (int): The kernel's wait status, as the guest reports it.
+        exit_code (int): The kernel's wait status, as the machine reports it.
         signal (int): The signal that killed it, 0 if none did.
         status (int): The status it exited with, 0 when a signal killed it.
         outcome (str): How it ended, as `wait` reports it: `status 0`,
@@ -732,7 +733,7 @@ class OutputWrite(_Record):
         offset (int): Where the bytes begin in what the source printed,
             counted from 0. Each file of a directory is counted on its own.
         data (bytes): The bytes, exactly as written.
-        tgid (int): The process that wrote them, as the guest numbers it;
+        tgid (int): The process that wrote them, as the machine numbers it;
             0 for bytes no task wrote, as a device's are.
         tid (int): The thread that wrote them; 0 for no task.
         comm (str): The comm the task had when it wrote, such as
@@ -1244,7 +1245,7 @@ class Hashes(_Record):
 
     Attributes:
         entry_id (int): The newest entry when the hashes were read.
-        mem (int): All of guest memory.
+        mem (int): All of the machine's memory.
         disk (int): The disk.
         devices (dict[str, int]): Each device by name: serial, i8042, rtc,
             rng, blk, console, pci and vesa.
@@ -1387,9 +1388,9 @@ def run_info(d: _ipc.DescribeInfo) -> RunInfo:
 
 @dataclass(frozen=True)
 class TaskInfo(_Record):
-    """One guest task, as `Tasks.__call__` lists it.
+    """One of the machine's tasks, as `Tasks.__call__` lists it.
 
-    A task is what the guest kernel schedules: a thread of a program, or
+    A task is what the machine's kernel schedules: a thread of a program, or
     the kernel's own. Its tgid names its thread group, the process it
     belongs to, so a program of one task has one row with both equal.
 
@@ -1399,8 +1400,8 @@ class TaskInfo(_Record):
         comm (str): The name the kernel knows it by.
         exe (str): The program it runs, as a path.
         cgroup (str): The cgroup it is in.
-        start (int): When it started, in nanoseconds since the guest
-            booted, by the guest's own clock. A tid is reused once its task
+        start (int): When it started, in nanoseconds since the machine
+            booted, by the machine's own clock. A tid is reused once its task
             exits; `tid` and `start` name one task.
         kernel (bool): Whether it is the kernel's own, which has no program
             and is never focused.
@@ -1434,7 +1435,7 @@ class TaskInfo(_Record):
 
 @dataclass(frozen=True)
 class Cgroup(_Record):
-    """One cgroup of the guest's tasks, as `Tasks.cgroups` lists it.
+    """One cgroup of the machine's tasks, as `Tasks.cgroups` lists it.
 
     Attributes:
         path (str): The cgroup's path.
@@ -1521,7 +1522,8 @@ class FocusInfo(_Record):
         marks (dict[str, int]): How many threads each mark is on, `held`,
             `yield` and `sliced`, counted by the machine. It includes threads
             that have exited, which the lists above no longer name.
-        switches (int): Guest scheduling decisions seen while focused.
+        switches (int): The kernel's scheduling decisions seen while
+            focused.
         io_blocks (int): Times a focused task blocked on I/O.
         generation (int): Rises whenever the focus changes, so two reads
             that agree can be told from two scans that happened to.
@@ -1545,7 +1547,7 @@ class FocusInfo(_Record):
 
 @dataclass(frozen=True)
 class VtimeInfo(_Record):
-    """The guest's virtual clock, as `Vtime.__call__` read it.
+    """The machine's virtual clock, as `Vtime.__call__` read it.
 
     Attributes:
         vtime (int): The clock now, in nanoseconds since `base`.
@@ -1582,8 +1584,8 @@ class RngInfo(_Record):
     Attributes:
         seed (int): The seed the device's generator is from: the run's
             `rng_seed`, or the last seed given since.
-        guest_reseeds (bool): Whether the guest kernel reseeds its own
-            generator from a seed at once. A guest kernel that does not
+        guest_reseeds (bool): Whether the machine's kernel reseeds its own
+            generator from a seed at once. A kernel that does not
             takes it at its own next reseed.
     """
 
@@ -1630,7 +1632,7 @@ class DecisionsInfo(_Record):
         decisions (int): The decisions made, the last decision's sequence.
         events (int): The events written.
         edges (int): The new edges recorded.
-        off (tuple[str, ...]): The parts of the guest API turned off.
+        off (tuple[str, ...]): The parts of the Machine SDK turned off.
         recorded (bool): Whether the run records a change.
         records_lost (int): Records the machine read too late, missing from
             the output sources `decisions` and `coverage`.
@@ -1760,7 +1762,7 @@ class Vcpu(_Record):
         ready (bool): Whether the machine accepts commands.
         checkpointing (bool): Whether a checkpoint is being written.
         until_satisfied (bool): Whether the last drive's predicate held.
-        halted (bool): Whether the guest has shut itself down.
+        halted (bool): Whether the machine has shut itself down.
         synced (bool): Whether the tip is checkpointed, so it can be
             restored rather than replayed to.
     """
@@ -1790,10 +1792,10 @@ class Vcpu(_Record):
 
 @dataclass(frozen=True)
 class Syscall(_Record):
-    """One system call the guest kernel has, as `Run.syscalls` lists them.
+    """One system call the machine's kernel has, as `Run.syscalls` lists them.
 
     Attributes:
-        number (int): Its number in the guest's table.
+        number (int): Its number in the kernel's table.
         name (str): Its name, such as `openat`.
     """
 
@@ -1803,7 +1805,7 @@ class Syscall(_Record):
 
 @dataclass(frozen=True)
 class Vector(_Record):
-    """One interrupt vector the guest kernel has, as `Run.ints` lists them.
+    """One interrupt vector the machine's kernel has, as `Run.ints` lists them.
 
     Attributes:
         number (int): The vector, 32-255.
@@ -1845,7 +1847,8 @@ class PendingInterrupt(_Record):
 
 @dataclass(frozen=True)
 class ClockJitter(_Record):
-    """A jitter of the guest's date or a container's, as `Clock.jitter` set it.
+    """A jitter of the machine's date or a container's, as `Clock.jitter`
+    set it.
 
     Attributes:
         choices (str): The choices, as `Clock.jitter` takes them.
@@ -1864,19 +1867,20 @@ class ClockJitter(_Record):
 
 @dataclass(frozen=True)
 class ClockContainer(_Record):
-    """A container whose date is off the guest's, as `ClockInfo` lists it.
+    """A container whose date is off the machine's, as `ClockInfo` lists it.
 
     Attributes:
         id (str): The container's id, as `docker ps` prints it.
         name (str): The container's name; its id until the name is known.
         date (int): The container's date now, in nanoseconds since the epoch.
         date_text (str): The same, as `Clock.set` takes it.
-        offset (int): How far its date is from the guest's, in nanoseconds.
+        offset (int): How far its date is from the machine's, in
+            nanoseconds.
         running (bool): Whether the container runs; a stopped one takes
             its offset again when it starts.
         pending (bool): Whether a `for_` undo is still to come.
         pending_vtime (int): The machine time it comes at; 0 for none.
-        pending_offset (int): The offset it restores; 0 is the guest's date.
+        pending_offset (int): The offset it restores; 0 is the machine's date.
         jitter (ClockJitter, optional): Its jitter; None for none.
         drift (int): Its drift, in parts per billion of machine time.
         slew (int): The rate a slew adds until it arrives, in parts per
@@ -2055,7 +2059,7 @@ def link_change(changed: Any) -> LinkChange:
 
 @dataclass(frozen=True)
 class ClockRefused(_Record):
-    """A clock change the guest kernel refused, as `Clock.__call__` names
+    """A clock change the machine's kernel refused, as `Clock.__call__` names
     it. A change waits until the run next executes, so a refusal is read
     after the run that takes it.
 
@@ -2063,7 +2067,7 @@ class ClockRefused(_Record):
         command (str): The change, as `machine clock` takes it, such as
             `clock set 1970-01-01T00:00:01Z`.
         error (str): The errno, such as `ERANGE`.
-        reason (str): Why the guest kernel refused it.
+        reason (str): Why the machine's kernel refused it.
     """
 
     command: str
@@ -2073,25 +2077,25 @@ class ClockRefused(_Record):
 
 @dataclass(frozen=True)
 class ClockInfo(_Record):
-    """The guest's date, as `Clock.__call__` reads it.
+    """The machine's date, as `Clock.__call__` reads it.
 
     Attributes:
-        date (int): The guest's date now, in nanoseconds since the epoch.
+        date (int): The machine's date now, in nanoseconds since the epoch.
         date_text (str): The same, as `Clock.set` takes it, such as
             `2027-03-28T00:59:50Z`.
         offset (int): How far the date is from machine time, in nanoseconds.
         pending (bool): Whether a `for_` undo is still to come.
         pending_vtime (int): The machine time it comes at; 0 for none.
         pending_offset (int): The offset it restores.
-        waiting (int): Changes requested that the guest takes when the run
+        waiting (int): Changes requested that the machine takes when the run
             next executes.
-        error (str): The errno of the last `for_` undo the guest kernel
+        error (str): The errno of the last `for_` undo the machine's kernel
             could not make, such as `ERANGE`; "" for none.
-        refused (tuple[ClockRefused, ...]): The changes of the guest's last
+        refused (tuple[ClockRefused, ...]): The changes of the kernel's last
             pass that it refused, oldest first.
         containers (tuple[ClockContainer, ...]): Each container whose date
-            is off the guest's, or the one container asked for.
-        jitter (ClockJitter, optional): The guest's jitter; None for none.
+            is off the machine's, or the one container asked for.
+        jitter (ClockJitter, optional): The machine's jitter; None for none.
         leap (str, optional): The leap second pending, `insert` or
             `delete`; None for none.
         leap_at (int): The UTC midnight it falls at, in nanoseconds since
@@ -2140,7 +2144,7 @@ class Fault(_Record):
             `Faults.delete` takes.
         site (str): The kernel site it fails, such as `disk`; "" for a
             syscall fault.
-        syscall (str): The system call, as the guest kernel names it; ""
+        syscall (str): The system call, as the machine's kernel names it; ""
             for a site fault.
         nr (int): The system call's number, or the site's.
         errors (tuple[str, ...]): The errors its calls return, such as
@@ -2552,13 +2556,13 @@ def cgroup(row: dict[str, Any]) -> Cgroup:
 
 @dataclass(frozen=True)
 class Registers(_Record):
-    """The user registers of a guest task, as `Task.registers` reads
+    """The user registers of a task of the machine, as `Task.registers` reads
     them, and where they were read.
 
     Index it by a register's name for its value: `regs["rip"]`. The names
     are GDB's: rax to r15, rip, eflags, the segments and their bases,
     orig_rax, st0 to st7 and the x87 control registers, mxcsr, xmm0 to
-    xmm15, and ymm0 to ymm15 on a guest with AVX. A value is unsigned.
+    xmm15, and ymm0 to ymm15 on a machine with AVX. A value is unsigned.
 
     Example:
         >>> regs = run.task(412).registers()
@@ -2568,8 +2572,8 @@ class Registers(_Record):
     Attributes:
         tid (int): The task.
         tgid (int): Its tgid.
-        start (int): When it started, in nanoseconds since the guest
-            booted, by the guest's own clock.
+        start (int): When it started, in nanoseconds since the machine
+            booted, by the machine's own clock.
         where (str): `user` for a task on a vCPU in its own code,
             `kernel` for one on a vCPU in the kernel, whose user registers
             are the ones it entered with, and `saved` for a task off
@@ -3051,7 +3055,7 @@ def pending_interrupts(doc: dict[str, Any]) -> PendingInterrupts:
 
 
 def clock(doc: dict[str, Any]) -> ClockInfo:
-    """The public form of the guest's date."""
+    """The public form of the machine's date."""
     return ClockInfo(
         date=int(doc["date"]),
         date_text=str(doc["date_text"]),
@@ -3238,7 +3242,7 @@ def rng(doc: dict[str, Any]) -> RngInfo:
 
 
 def vtime(doc: dict[str, Any]) -> VtimeInfo:
-    """The public form of the guest's clock."""
+    """The public form of the machine's clock."""
     return VtimeInfo(
         vtime=int(doc.get("vtime") or 0),
         base=int(doc.get("vtime_base") or 0),
@@ -3285,12 +3289,12 @@ def vcpu(doc: dict[str, Any]) -> Vcpu:
 
 
 def syscall(row: dict[str, Any]) -> Syscall:
-    """The public form of one of the guest kernel's system calls."""
+    """The public form of a system call of the machine's kernel."""
     return Syscall(number=int(row["nr"]), name=str(row["name"]))
 
 
 def vector(row: dict[str, Any]) -> Vector:
-    """The public form of one of the guest kernel's interrupt vectors."""
+    """The public form of an interrupt vector of the machine's kernel."""
     return Vector(number=int(row["vector"]), name=str(row["name"]))
 
 

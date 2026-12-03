@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""TestFlows Machine SDK, version 1.
+"""TestFlows Machine Python SDK, version 1.
 
 A program starts from one client::
 

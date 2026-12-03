@@ -16,12 +16,12 @@ https://testflows.com/docs/machine/#python-sdk.
 
 * Linux x86_64 or arm64, or macOS on Apple Silicon
 * [Python 3] >= 3.11
-* [TestFlows Machine client], which installs the SDK Core
+* [TestFlows Machine client], which installs the Python SDK Core
 
 ## Installation
 
-The SDK depends on the TestFlows Machine SDK Core, a proprietary compiled
-module licensed under the [Client EULA]. The SDK Core is not on PyPI and is
+The SDK depends on the Python SDK Core, a proprietary compiled
+module licensed under the [Client EULA]. The Python SDK Core is not on PyPI and is
 not part of this repository. It is installed with the [TestFlows Machine
 client], so install the client first:
 
@@ -89,7 +89,7 @@ Find more information about [TestFlows Machine] at https://testflows.com/machine
 
 ## License
 
-The SDK is licensed under the Apache License 2.0. The SDK Core it depends on is
+The SDK is licensed under the Apache License 2.0. The Python SDK Core it depends on is
 proprietary and is not part of the SDK. It is licensed under the [Client EULA],
 which is part of the TestFlows Machine [Terms of Service].
 

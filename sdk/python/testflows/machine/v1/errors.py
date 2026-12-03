@@ -111,7 +111,7 @@ class NotRunning(Error):
 
 class Conflict(Error):
     """The request conflicts with the resource's current state, such as a
-    machine already running, a command in progress, a guest that has halted,
+    machine already running, a command in progress, a machine that has halted,
     or branches in the way of a delete. The message says which; change the
     state, then retry."""
 

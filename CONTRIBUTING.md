@@ -29,7 +29,7 @@ you're interested in doing so, contact us at
 * **Contribute an example** to [`examples/`](examples/).
 * **Improve the Python SDK** in [`sdk/python/`](sdk/python/).
 
-The client, the SDK Core and the service are not open source, so they are not
+The client, the Python SDK Core and the service are not open source, so they are not
 in this repository. Report a problem with them in an issue.
 
 ## Pull requests

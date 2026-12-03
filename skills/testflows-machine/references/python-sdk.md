@@ -15,7 +15,7 @@ you call it.
 pip3 install testflows.machine
 ```
 
-The SDK runs on the SDK Core, which the client's installer installs into
+The SDK runs on the Python SDK Core, which the client's installer installs into
 `~/.testflows/machine/sdk/`. Install the client first, as `setup.md` says.
 The SDK signs in as the client does: `TESTFLOWS_MACHINE_API_KEY`, the login,
 or the saved key.

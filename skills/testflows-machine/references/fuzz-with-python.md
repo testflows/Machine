@@ -10,7 +10,7 @@ is more than a line of output.
 pip3 install testflows.machine
 ```
 
-The SDK runs on the SDK Core, which the client's installer installs. It signs
+The SDK runs on the Python SDK Core, which the client's installer installs. It signs
 in as the client does: `TESTFLOWS_MACHINE_API_KEY`, the login, or the saved
 key.
 

@@ -33,7 +33,7 @@ It runs in the cloud as a self-serve service, with a free plan and paid plans.
 > [!NOTE]
 > Machine is in public beta. We're improving it quickly with
 > feedback from users like you. Backward compatibility isn't guaranteed yet,
-> and you may need to update the client and the SDK Core often.
+> and you may need to update the client and the Python SDK Core often.
 
 ## Start with your coding agent
 
@@ -59,7 +59,7 @@ what TestFlows Machine can do for your project, and it sets it up with you.
 * **[Steering programs](https://testflows.com/docs/machine/#steering-programs)**: [Focus](https://testflows.com/docs/machine/#focus), [Holding threads](https://testflows.com/docs/machine/#holding-threads), [Plans](https://testflows.com/docs/machine/#plans), [Interrupts](https://testflows.com/docs/machine/#interrupts), [Machine time](https://testflows.com/docs/machine/#machine-time)
 * **[Fault injection](https://testflows.com/docs/machine/#fault-injection)**: [System call faults](https://testflows.com/docs/machine/#system-call-faults), [Function faults](https://testflows.com/docs/machine/#function-faults), [Memory faults](https://testflows.com/docs/machine/#memory-faults), [Resource exhaustion](https://testflows.com/docs/machine/#resource-exhaustion), [Kernel faults](https://testflows.com/docs/machine/#kernel-faults), [Disk faults](https://testflows.com/docs/machine/#disk-faults), [Container faults](https://testflows.com/docs/machine/#container-faults), [Clock faults](https://testflows.com/docs/machine/#clock-faults), [Network faults](https://testflows.com/docs/machine/#network-faults)
 * **[Debugging](https://testflows.com/docs/machine/#debugging)**: [The machine's debugger](https://testflows.com/docs/machine/#the-machine%E2%80%99s-debugger), [GDB inside the machine](https://testflows.com/docs/machine/#gdb-inside-the-machine)
-* **[Inspecting a run](https://testflows.com/docs/machine/#inspecting-a-run)**: [Commands in the guest](https://testflows.com/docs/machine/#commands-in-the-guest), [Copying files](https://testflows.com/docs/machine/#copying-files), [Core dumps](https://testflows.com/docs/machine/#core-dumps), [Profiling](https://testflows.com/docs/machine/#profiling), [Interactive mode](https://testflows.com/docs/machine/#interactive-mode)
+* **[Inspecting a run](https://testflows.com/docs/machine/#inspecting-a-run)**: [Commands in the machine](https://testflows.com/docs/machine/#commands-in-the-machine), [Copying files](https://testflows.com/docs/machine/#copying-files), [Core dumps](https://testflows.com/docs/machine/#core-dumps), [Profiling](https://testflows.com/docs/machine/#profiling), [Interactive mode](https://testflows.com/docs/machine/#interactive-mode)
 * **[Reading the disk](https://testflows.com/docs/machine/#reading-the-disk)**
 * **[Scripting](https://testflows.com/docs/machine/#scripting)**
 * **[Python SDK](https://testflows.com/docs/machine/#python-sdk)**
@@ -129,7 +129,7 @@ Drive runs, branches and replays from Python:
 pip3 install testflows.machine
 ```
 
-The SDK runs on the SDK Core, which the client's installer installs. See the
+The SDK runs on the Python SDK Core, which the client's installer installs. See the
 [Python SDK](sdk/python/) for how to use it.
 
 ## Documentation
@@ -138,7 +138,7 @@ The SDK runs on the SDK Core, which the client's installer installs. See the
 * **[Getting started](https://testflows.com/docs/machine/#getting-started)**: [The client](https://testflows.com/docs/machine/#the-client), [Signing up](https://testflows.com/docs/machine/#signing-up), [Your first run](https://testflows.com/docs/machine/#your-first-run), [Getting help](https://testflows.com/docs/machine/#getting-help)
 * **[Disks](https://testflows.com/docs/machine/#disks)**: [Docker and Compose](https://testflows.com/docs/machine/#docker-and-compose), [Programs that need a runtime](https://testflows.com/docs/machine/#programs-that-need-a-runtime), [Compose projects](https://testflows.com/docs/machine/#compose-projects), [Building disks on an ARM machine](https://testflows.com/docs/machine/#building-disks-on-an-arm-machine), [Images at boot](https://testflows.com/docs/machine/#images-at-boot), [Disk size](https://testflows.com/docs/machine/#disk-size)
 * **[Sessions](https://testflows.com/docs/machine/#sessions)**: [Idle sessions stop](https://testflows.com/docs/machine/#idle-sessions-stop)
-* **[Running a machine](https://testflows.com/docs/machine/#running-a-machine)**: [Creating a run](https://testflows.com/docs/machine/#creating-a-run), [Random numbers](https://testflows.com/docs/machine/#random-numbers), [Multiple vCPUs](https://testflows.com/docs/machine/#multiple-vcpus), [Driving it](https://testflows.com/docs/machine/#driving-it), [Schedules](https://testflows.com/docs/machine/#schedules), [Recording that repeats](https://testflows.com/docs/machine/#recording-that-repeats), [Time compression](https://testflows.com/docs/machine/#time-compression), [Waiting](https://testflows.com/docs/machine/#waiting), [Inspecting a run](https://testflows.com/docs/machine/#inspecting-a-run), [Sending input](https://testflows.com/docs/machine/#sending-input), [Commands in the guest](https://testflows.com/docs/machine/#commands-in-the-guest), [Copying files](https://testflows.com/docs/machine/#copying-files), [Core dumps](https://testflows.com/docs/machine/#core-dumps), [Profiling](https://testflows.com/docs/machine/#profiling), [Interactive mode](https://testflows.com/docs/machine/#interactive-mode), [Stopping and starting](https://testflows.com/docs/machine/#stopping-and-starting)
+* **[Running a machine](https://testflows.com/docs/machine/#running-a-machine)**: [Creating a run](https://testflows.com/docs/machine/#creating-a-run), [Random numbers](https://testflows.com/docs/machine/#random-numbers), [Multiple vCPUs](https://testflows.com/docs/machine/#multiple-vcpus), [Driving it](https://testflows.com/docs/machine/#driving-it), [Schedules](https://testflows.com/docs/machine/#schedules), [Recording that repeats](https://testflows.com/docs/machine/#recording-that-repeats), [Time compression](https://testflows.com/docs/machine/#time-compression), [Waiting](https://testflows.com/docs/machine/#waiting), [Inspecting a run](https://testflows.com/docs/machine/#inspecting-a-run), [Sending input](https://testflows.com/docs/machine/#sending-input), [Commands in the machine](https://testflows.com/docs/machine/#commands-in-the-machine), [Copying files](https://testflows.com/docs/machine/#copying-files), [Core dumps](https://testflows.com/docs/machine/#core-dumps), [Profiling](https://testflows.com/docs/machine/#profiling), [Interactive mode](https://testflows.com/docs/machine/#interactive-mode), [Stopping and starting](https://testflows.com/docs/machine/#stopping-and-starting)
 * **[Checkpoints and branches](https://testflows.com/docs/machine/#checkpoints-and-branches)**: [Checkpoints](https://testflows.com/docs/machine/#checkpoints), [Starting a branch](https://testflows.com/docs/machine/#starting-a-branch), [Switching the machine](https://testflows.com/docs/machine/#switching-the-machine), [The tree](https://testflows.com/docs/machine/#the-tree), [Marks](https://testflows.com/docs/machine/#marks)
 * **[Replay](https://testflows.com/docs/machine/#replay)**: [Replay margins](https://testflows.com/docs/machine/#replay-margins), [Comparing entries](https://testflows.com/docs/machine/#comparing-entries), [At the control prompt](https://testflows.com/docs/machine/#at-the-control-prompt), [From Python](https://testflows.com/docs/machine/#from-python), [Comparing two machines](https://testflows.com/docs/machine/#comparing-two-machines)
 * **[Steering programs](https://testflows.com/docs/machine/#steering-programs)**: [Looking at tasks](https://testflows.com/docs/machine/#looking-at-tasks), [Focus](https://testflows.com/docs/machine/#focus), [Holding threads](https://testflows.com/docs/machine/#holding-threads), [Plans](https://testflows.com/docs/machine/#plans), [Interrupts](https://testflows.com/docs/machine/#interrupts), [Machine time](https://testflows.com/docs/machine/#machine-time)
@@ -154,7 +154,7 @@ The SDK runs on the SDK Core, which the client's installer installs. See the
 
 This repository is the home of the TestFlows Machine community: bug
 reports, feature requests, discussions, the examples and the Python SDK. The
-client, the SDK Core and the service are not open source.
+client, the Python SDK Core and the service are not open source.
 
 * **Report a bug.** Search the
   [existing issues](https://github.com/testflows/Machine/issues) first, then
@@ -186,7 +186,7 @@ the skill in [`skills/`](skills/) are licensed under the Apache License 2.0;
 see the LICENSE file in each. No other file in this repository is licensed
 under it.
 
-The TestFlows Machine client, the SDK Core and the service are provided under
+The TestFlows Machine client, the Python SDK Core and the service are provided under
 the [Terms of Service](https://testflows.com/machine/legal/terms-of-service/)
 and the [Client EULA](https://testflows.com/machine/legal/client-eula/).
 

@@ -845,10 +845,10 @@ class Run:
                 dispatch may run with no other stop, 0 for the default.
                 None is this run's.
             irq_wait (int, optional): How many branches a dispatch runs
-                while an interrupt waits for the guest to take it, 0 for the
+                while an interrupt waits for the vCPU to take it, 0 for the
                 default. None is this run's.
             rng_seed (int, optional): Seed the branch's RNG device from this
-                number once it is up, so its guest draws other random
+                number once it is up, so its machine draws other random
                 numbers. Needs `start` and `wait`, and an RNG device, which
                 a run has unless created with `rng=False`. None keeps this
                 run's generator.
@@ -1870,7 +1870,7 @@ class Run:
 
     @property
     def containers(self) -> "Containers":
-        """Containers: The containers of the run's guest: list them, and
+        """Containers: The containers of the run's machine: list them, and
         stop, kill, start, pause, resume or throttle one."""
         return Containers(self)
 
@@ -2404,8 +2404,8 @@ class Run:
     ) -> results.RunResult:
         """Drive the machine and return what it did, as `machine run` does.
 
-        A run executes in dispatches: each runs the guest on one vCPU for a
-        number of conditional branches, then stops it and records an entry. One
+        A run executes in dispatches: each runs one vCPU for a number of
+        conditional branches, then stops it and records an entry. One
         iteration is one dispatch, so 100 iterations on four vCPUs are 100
         dispatches, not 400. Without `until` this runs `iters` iterations,
         one by default; with it, as many as it takes for the predicate to
@@ -2413,7 +2413,7 @@ class Run:
         `/app:exit` needs the task focused first, with `focus.add`.
 
         The options decide each dispatch: its mode, how long it runs, which
-        vCPU, and how the guest's scheduler is steered. An option given as a
+        vCPU, and how the kernel's scheduler is steered. An option given as a
         span, `lo:hi[:strategy[:step]]`, draws a value per dispatch, so a
         run explores different interleavings; `strategy` and `seed` decide
         the draws, and the same seed draws the same values. `when` applies
@@ -2441,8 +2441,8 @@ class Run:
                 leaves `reached` False. Without `until`, the run goes on
                 until the clock has moved that far.
             until (str, optional): Drive until this predicate holds:
-                `ready`, `tasks` once the guest OS is up, `stopped`, `halted`
-                once the guest has ended, `paused`, `running`,
+                `ready`, `tasks` once the machine's OS is up, `stopped`,
+                `halted` once the machine has ended, `paused`, `running`,
                 `entry>=N`, `entry=+N`, `vtime>=T`, `vtime=+T` for a
                 virtual time such as `10ms`, `console~REGEX` for text on the
                 console or another source as in `ttyS1~REGEX`, or a task
@@ -2547,14 +2547,14 @@ class Run:
         Returns:
             RunResult: The iterations that ran and where each vCPU stopped.
             Its `reached` is False when `iters` ran out before `until` held,
-            which is an answer about the guest rather than a failure.
+            which is an answer about the machine rather than a failure.
 
         Raises:
             InvalidArgument: An option or predicate is not valid, or a task
                 predicate names a task that is not focused.
             NotRunning: The run has no machine; `start` it first.
-            Conflict: The machine is paused, busy with another command, or the
-                guest has halted; `start` at a checkpoint to run on.
+            Conflict: The machine is paused, busy with another command, or
+                has halted; `start` at a checkpoint to run on.
             Timeout: The drive did not finish within `timeout`.
         """
         with _translated():
@@ -2688,7 +2688,7 @@ class Run:
             except (_control.BudgetSpent, _control.VtimeSpent) as spent:
                 # The iterations ran; the predicate just did not hold within
                 # them, or within the machine time allowed. That is an answer
-                # about the guest, not a failure of the call, so it is a
+                # about the machine, not a failure of the call, so it is a
                 # result whose `reached` is False. The host's clock running
                 # out is still Timeout: nothing was answered there.
                 done, reached = spent.result, False
@@ -3070,7 +3070,7 @@ class Run:
 
     @property
     def output(self) -> "Output":
-        """Output: What the guest printed, on its console and on every other
+        """Output: What the machine printed, on its console and on every other
         source: read it, search it, and find the entry that printed any byte
         of it."""
         return Output(self)
@@ -3289,21 +3289,21 @@ class Run:
         """Control: The commands issued to the run."""
         return Control(self)
 
-    # -- the guest -------------------------------------------------------------
+    # -- the machine -----------------------------------------------------------
 
     @property
     def tasks(self) -> "Tasks":
-        """Tasks: The guest's tasks: list them, and hold, yield, slice or pin
+        """Tasks: The machine's tasks: list them, and hold, yield, slice or pin
         the ones focus steers."""
         return Tasks(self)
 
     @property
     def focus(self) -> "Focus":
-        """Focus: Which guest tasks the machine steers and reports on."""
+        """Focus: Which of its tasks the machine steers and reports on."""
         return Focus(self)
 
     def task(self, tid: int) -> "Task":
-        """A task of the guest, to read as a debugger does.
+        """A task of the machine, to read as a debugger does.
 
         Args:
             tid (int): The task's id. A tgid is its first task.
@@ -3326,7 +3326,7 @@ class Run:
 
     @property
     def vtime(self) -> "Vtime":
-        """Vtime: The guest's virtual clock."""
+        """Vtime: The machine's virtual clock."""
         return Vtime(self)
 
     @property
@@ -3336,7 +3336,7 @@ class Run:
 
     @property
     def inject(self) -> "Faults":
-        """Faults: Faults injected into the guest's system calls and kernel."""
+        """Faults: Faults injected into the machine's system calls and kernel."""
         return Faults(self)
 
     @property
@@ -3356,22 +3356,24 @@ class Run:
 
     @property
     def clock(self) -> "Clock":
-        """Clock: The guest's date."""
+        """Clock: The machine's date."""
         return Clock(self)
 
     @property
     def irq(self) -> "Irq":
-        """Irq: Interrupts the machine can inject into the guest."""
+        """Irq: Interrupts to inject into the machine."""
         return Irq(self)
 
     @property
     def syscalls(self) -> "Syscalls":
-        """Syscalls: The guest kernel's system calls, and a task's counts."""
+        """Syscalls: The system calls of the machine's kernel, and a task's
+        counts."""
         return Syscalls(self)
 
     @property
     def ints(self) -> "Ints":
-        """Ints: The guest kernel's interrupt vectors, and a task's counts."""
+        """Ints: The interrupt vectors of the machine's kernel, and a task's
+        counts."""
         return Ints(self)
 
     # -- identity --------------------------------------------------------------
@@ -3741,8 +3743,8 @@ class Breakpoints:
 
     def list(self) -> builtins.list[results.Breakpoint]:
         """List the breakpoints, watchpoints and catchpoints, by number, as
-        `machine points` does, then the hardware stops a debugger in the
-        guest holds, which have no number.
+        `machine points` does, then the hardware stops that a debugger
+        running in the machine holds, which have no number.
 
         Returns:
             list[Breakpoint]: Each one, by number.
@@ -3892,7 +3894,7 @@ class Breakpoints:
             Breakpoint: The catchpoint, with its number.
 
         Raises:
-            InvalidArgument: Not an event, a name the guest does not have,
+            InvalidArgument: Not an event, a name the machine does not have,
                 more values than a catchpoint matches, a file or an op for
                 another event than `io`, or a run that holds 8
                 catchpoints already.
@@ -3997,7 +3999,7 @@ class RunMarks:
 
 
 class Output:
-    """What the guest printed, as `Run.output`; not created directly.
+    """What the machine printed, as `Run.output`; not created directly.
 
     Call it to read the lines, as `machine output` does. A branch's output
     continues its parent's, so everything here covers what its ancestors
@@ -4011,11 +4013,11 @@ class Output:
 
     Everything a run prints is one output, in the order it was printed, and
     each line has a source. Every reader here takes a `source`, and reads
-    the console when it is given none. A source goes by the name the guest
+    the console when it is given none. A source goes by the name the machine
     has for it:
 
     - `console`, the default: the run's console, whichever device that is.
-    - `ttyS0` to `ttyS3`: the four serial ports. A program in the guest
+    - `ttyS0` to `ttyS3`: the four serial ports. A program in the machine
       that writes to `/dev/ttyS1` prints on `ttyS1`.
     - `hvc0`: the virtio console.
     - `debugcon`: the firmware's debug port, which firmware prints on.
@@ -4078,12 +4080,12 @@ class Output:
         timeout: Optional[float] = None,
         source: str = "console",
     ) -> "builtins.list[str] | Generator[str, None, None]":
-        """Read what the guest printed on its console, or on another
+        """Read what the machine printed on its console, or on another
         source, as `machine output` does.
 
         With `entries`, it returns what those entries printed, which ties
         output to the point in the run that produced it. With `follow`, it
-        yields the lines, then each line the guest prints after them while
+        yields the lines, then each line the machine prints after them while
         another thread or program drives the run; a line still being printed
         is held back until it ends.
 
@@ -4421,7 +4423,7 @@ class NetArp:
     """A container's neighbour table, as `Run.net.arp`; not created directly.
 
     The table maps each peer's address to the MAC that ARP resolved. The
-    methods change it in the guest, so the run records each change and a
+    methods change it in the machine, so the run records each change and a
     replay makes it at the same point. A container that starts again
     begins with an empty table.
 
@@ -5107,7 +5109,7 @@ class Net:
 
 
 class Containers:
-    """The containers of a run's guest, as `Run.containers`; not created
+    """The containers of a run's machine, as `Run.containers`; not created
     directly.
 
     Call it to list them, as `machine containers` does. A container is
@@ -5116,9 +5118,10 @@ class Containers:
 
     The other methods put a fault on one container while the others run, as
     a node of a cluster stops, dies, freezes or starves. Each acts by
-    commands the guest runs, so the run records it and a replay acts at the
-    same point. What ends a fault later, a start after `restart` or a thaw
-    after `for_`, is a process that waits that machine time in the guest.
+    commands the machine runs, so the run records it and a replay acts at
+    the same point. What ends a fault later, a start after `restart` or a
+    thaw after `for_`, is a process in the machine that waits that machine
+    time.
 
     Example:
         >>> run.containers.kill("db", restart="5s")
@@ -5452,7 +5455,7 @@ class Containers:
         timeout: Optional[float] = None,
     ) -> results.ContainerFault:
         """Limit the memory of a container, as `machine containers memory`
-        does. A limit below what its processes use makes the guest kernel
+        does. A limit below what its processes use makes the machine's kernel
         reclaim, and its out-of-memory killer kill a process of the
         container when it cannot. With `soft`, past the size the kernel
         reclaims and slows its processes, and kills none. The limit holds when the container starts again, until it is lifted or the container is recreated.
@@ -5628,11 +5631,11 @@ class Containers:
 
 
 class Tasks:
-    """The guest's tasks, as `Run.tasks`; not created directly.
+    """The machine's tasks, as `Run.tasks`; not created directly.
 
-    Call it to list them, as `machine tasks` does. A task is a guest thread,
-    named by its tid; its process is its tgid. The table is read from the
-    running guest kernel, so it needs a guest that is up:
+    Call it to list them, as `machine tasks` does. A task is a thread of the
+    machine, named by its tid; its process is its tgid. The table is read
+    from the machine's running kernel, so it needs a kernel that is up:
     `run.run(until="tasks")`.
 
     The steering methods mark a task, and the machine's scheduler acts on
@@ -5654,7 +5657,7 @@ class Tasks:
     def __call__(
         self, *, vcpu: Optional[int] = None, focused: bool = False
     ) -> builtins.list[results.TaskInfo]:
-        """List the guest's tasks, as `machine tasks` does.
+        """List the machine's tasks, as `machine tasks` does.
 
         Example:
             >>> [t.comm for t in run.tasks(focused=True)]
@@ -5670,7 +5673,7 @@ class Tasks:
 
         Raises:
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             table = client.tasks(self._run.id)
@@ -5679,7 +5682,7 @@ class Tasks:
         ]
 
     def cgroups(self, *, vcpu: Optional[int] = None) -> builtins.list[results.Cgroup]:
-        """List the cgroups the guest's tasks are in, as `machine tasks
+        """List the cgroups the machine's tasks are in, as `machine tasks
         cgroups` does; `cgroup=P` focuses one.
 
         Args:
@@ -5691,7 +5694,7 @@ class Tasks:
 
         Raises:
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             table = client.tasks(self._run.id)
@@ -5721,7 +5724,7 @@ class Tasks:
             NotFound: No task of the machine is what `who` names now.
             InvalidArgument: `who` names none of the four.
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             table = _tasks.exist(
@@ -5730,7 +5733,7 @@ class Tasks:
         return [results.task(row) for row in _tasks.as_json(table)["tasks"]]
 
     def exits(self) -> builtins.list[results.Exit]:
-        """List the guest tasks that have exited, oldest first, as `machine
+        """List the machine's tasks that have exited, oldest first, as `machine
         tasks exits` does, with each one's exit code or signal. Use it to
         tell how a test program ended.
 
@@ -5764,7 +5767,7 @@ class Tasks:
         self._mark(tid, "hold", 0)
 
     def signal(self, tid: int, signal: str | int) -> None:
-        """Send a task a signal, as `machine tasks signal` does: the guest
+        """Send a task a signal, as `machine tasks signal` does: the kernel
         sends it at its next entry from user mode, and a replay sends it at
         the same instruction.
 
@@ -5832,7 +5835,7 @@ class Tasks:
         Args:
             tid (int): The thread.
             vcpus (str): A set such as `0`, `0-2` or `0,3`; `free` lets the
-                guest choose again, and `none` keeps it off every vCPU.
+                kernel choose again, and `none` keeps it off every vCPU.
 
         Raises:
             InvalidArgument: The set is not valid, or no focused task has
@@ -5850,7 +5853,7 @@ class Tasks:
 
 
 class Task:
-    """A task of the guest, as `Run.task` gives it; not created directly.
+    """A task of the machine, as `Run.task` gives it; not created directly.
 
     The reads a debugger makes of a task: its registers, the memory of
     its tgid, its stack, and the symbols and files of its tgid. A
@@ -5882,8 +5885,8 @@ class Task:
 
     @property
     def start(self) -> int:
-        """int: When the task started, in nanoseconds since the guest
-        booted, by the guest's own clock."""
+        """int: When the task started, in nanoseconds since the machine
+        booted, by the machine's own clock."""
         return self._start
 
     def registers(self) -> results.Registers:
@@ -5938,7 +5941,7 @@ class Task:
 
         Raises:
             InvalidArgument: Not one byte at `address` is mapped, or it is
-                guest kernel memory.
+                the kernel's memory.
         """
         if size < 1:
             raise InvalidArgument(f"size must be 1 or more, got {size}.")
@@ -6520,7 +6523,7 @@ class Task:
 
 
 class Focus:
-    """Which guest tasks the machine steers, as `Run.focus`; not created
+    """Which of its tasks the machine steers, as `Run.focus`; not created
     directly.
 
     Call it to read the focus, as `machine focus` does. Focus is the set of
@@ -6645,7 +6648,7 @@ class Irq:
         vcpu: "int | str | None" = None,
         nmi: bool = False,
     ) -> results.Injected:
-        """Inject an interrupt into the guest, as `machine irq` does.
+        """Inject an interrupt into the machine, as `machine irq` does.
 
         Args:
             vector (int or str): The vector, by number 32-255 or by name,
@@ -6705,10 +6708,10 @@ class Irq:
 
 
 class Syscalls:
-    """The guest kernel's system calls, as `Run.syscalls`; not created
-    directly.
+    """The system calls of the machine's kernel, as `Run.syscalls`; not
+    created directly.
 
-    Call it to list the kernel's own table, read from the running guest, so
+    Call it to list the kernel's own table, read from the running machine, so
     it is exact for that kernel; use the names in task predicates such as
     `/app:syscall=openat`. `counts` reads how often a task made each one.
 
@@ -6725,7 +6728,8 @@ class Syscalls:
         self._run = run
 
     def __call__(self, name: Optional[str] = None) -> builtins.list[results.Syscall]:
-        """List the guest kernel's system calls, as `machine syscalls` does.
+        """List the system calls of the machine's kernel, as `machine
+        syscalls` does.
 
         Args:
             name (str, optional): Keep those whose name contains this; None
@@ -6736,7 +6740,7 @@ class Syscalls:
 
         Raises:
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet; `run(until="tasks")`
+            Conflict: The machine's kernel is not up yet; `run(until="tasks")`
                 first.
         """
         with self._run._client._connection() as client, _translated():
@@ -6762,7 +6766,7 @@ class Syscalls:
         Raises:
             InvalidArgument: The task is not focused, or is not a task.
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             hist, names = _hist.of_subject(client, self._run.id, _subject(task))
@@ -6770,8 +6774,8 @@ class Syscalls:
 
 
 class Ints:
-    """The guest kernel's interrupt vectors, as `Run.ints`; not created
-    directly.
+    """The interrupt vectors of the machine's kernel, as `Run.ints`; not
+    created directly.
 
     As `Run.syscalls`, for interrupts: call it to list the kernel's vectors,
     and `counts` to read how many of each a task took. Arm counting with
@@ -6788,7 +6792,8 @@ class Ints:
         self._run = run
 
     def __call__(self, name: Optional[str] = None) -> builtins.list[results.Vector]:
-        """List the guest kernel's interrupt vectors, as `machine ints` does.
+        """List the interrupt vectors of the machine's kernel, as `machine
+        ints` does.
 
         Args:
             name (str, optional): Keep those whose name contains this; None
@@ -6799,7 +6804,7 @@ class Ints:
 
         Raises:
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             rows = _ksym.ints_as_json(client.ksym(self._run.id), name or "")
@@ -6819,7 +6824,7 @@ class Ints:
         Raises:
             InvalidArgument: The task is not focused, or is not a task.
             NotRunning: The run has no machine.
-            Conflict: The guest kernel is not up yet.
+            Conflict: The machine's kernel is not up yet.
         """
         with self._run._client._connection() as client, _translated():
             hist, names = _hist.of_subject(client, self._run.id, _subject(task))
@@ -6837,9 +6842,9 @@ def _subject(task: str) -> str:
 
 
 class Vtime:
-    """The guest's virtual clock, as `Run.vtime`; not created directly.
+    """The machine's virtual clock, as `Run.vtime`; not created directly.
 
-    Call it to read the clock, as `machine vtime` does. The guest sees
+    Call it to read the clock, as `machine vtime` does. The machine sees
     virtual time, which advances with the instructions it executes at a
     rate, not with the host's clock, so a run's timing replays exactly.
 
@@ -6870,8 +6875,9 @@ class Vtime:
         """Set how fast virtual time runs, as `machine vtime rate` does.
 
         A higher rate makes timers fire after fewer instructions, which
-        shortens a guest's sleeps and timeouts. A vCPU can have its own, so
-        its work costs more or less time than the others'.
+        shortens the sleeps and timeouts of a program in the machine. A vCPU
+        can have its own, so its work costs more or less time than the
+        others'.
 
         Example:
             >>> run.vtime.rate("10,1=40")   # vCPU 1's work costs 4 times as much
@@ -6920,7 +6926,7 @@ class Vtime:
         pause: Optional[int | str] = None,
     ) -> results.VtimeInfo:
         """Set what each exit costs on the clock, as `machine vtime cost`
-        does. The rate prices the guest's computing; these price its
+        does. The rate prices the machine's computing; these price its
         waiting, and their ratio decides whether a spin or an I/O
         completion wins a race. The run records the change, so a replay
         makes it at the same point.
@@ -6970,7 +6976,7 @@ def _listed(
 
 
 class Faults:
-    """Faults injected into the guest, as `Run.inject`; not created directly.
+    """Faults injected into the machine, as `Run.inject`; not created directly.
 
     Call it to list the faults, as `machine inject` does. A fault is in a
     subsystem: `syscall`, or one of the kernel's own sites, `disk`,
@@ -6978,7 +6984,7 @@ class Faults:
     syscall fault names system calls, a set of errors and a delay: the
     calls it fires on are held for the delay, then return one of the errors
     without running, or run when it has none. A site fault fails the site
-    its own way. The guest kernel decides at each call, drawing from the
+    its own way. The machine's kernel decides at each call, drawing from the
     fault's seed, so a replay acts on the same calls the same way. A
     checkpoint keeps the faults, and a fork has its parent's.
 
@@ -7008,7 +7014,7 @@ class Faults:
                 fired on.
 
         Raises:
-            Conflict: The guest has not started its kernel yet.
+            Conflict: The machine has not started its kernel yet.
             NotRunning: The run has no machine.
         """
         with self._run._client._connection() as client, _translated():
@@ -7037,7 +7043,7 @@ class Faults:
         ret: int = 0,
         at: int = 0,
     ) -> tuple[results.Fault, ...]:
-        """Inject a fault into a subsystem of the guest, as `machine inject
+        """Inject a fault into a subsystem of the machine, as `machine inject
         add` does.
 
         For `function`, the second operand is a function's name: a call the
@@ -7086,7 +7092,7 @@ class Faults:
                 machine.
             delay (str): How long to hold each call it fires on, as
                 `--delay` takes it: `"5ms"`, or `"0:20ms"` for a time drawn
-                from the span; at most a second, on the guest's clock. ""
+                from the span; at most a second, on the machine's clock. ""
                 for none.
             after (int): Let this many matching calls through first.
             times (int): Fire on at most this many calls, then let the rest
@@ -7133,8 +7139,8 @@ class Faults:
                 holds more than 30 errors, neither errors nor a delay is
                 given, a delay passes a second, `on` or `off` is given
                 without the other, or the faults would pass 16.
-            Conflict: The guest has not started its kernel yet, the machine
-                is read-only, or a run is in progress.
+            Conflict: The machine has not started its kernel yet, is
+                read-only, or a run is in progress.
             NotRunning: The run has no machine.
         """
         command = f"machine inject {self._run.name}"
@@ -7227,12 +7233,12 @@ _CONTAINERS_CALL: Final[str] = "run.containers()"
 
 
 class Clock:
-    """The guest's date, as `Run.clock`; not created directly.
+    """The machine's date, as `Run.clock`; not created directly.
 
     Call it to read the date, as `machine clock` does. The date is what
-    `time()` and `gettimeofday` return in the guest. A change moves it for
+    `time()` and `gettimeofday` return in the machine. A change moves it for
     every process, as `date -s` or an NTP step does; elapsed time, the TSC and
-    timers measured in elapsed time do not move. The guest kernel applies a
+    timers measured in elapsed time do not move. The machine's kernel applies a
     change when the run next executes, and a replay applies it at the same
     point.
 
@@ -7247,7 +7253,7 @@ class Clock:
         >>> run.clock.reset(container="db")
 
     A change with `container` moves one container's date alone, as an
-    offset from the guest's date. Every process of the container reads it,
+    offset from the machine's date. Every process of the container reads it,
     and the container keeps it across a restart. A container is found with
     the machine stopped, and the machine does not run. An id is preferred:
     it is known as soon as Docker creates the container, while a name is
@@ -7260,7 +7266,7 @@ class Clock:
     def _target(
         self, client: Any, container: Optional[str], stopped: bool = False
     ) -> Optional[_containers.Running]:
-        """The container `container` names; None for the guest's date."""
+        """The container `container` names; None for the machine's date."""
         if container is None:
             return None
         return _containers.resolve(client, self._run.id, container, stopped=stopped)
@@ -7275,7 +7281,7 @@ class Clock:
         return results.clock(_clock.as_json(state, one, shown))
 
     def __call__(self, *, container: Optional[str] = None) -> results.ClockInfo:
-        """Read the guest's date, as `machine clock` does, or one
+        """Read the machine's date, as `machine clock` does, or one
         container's.
 
         Args:
@@ -7290,7 +7296,7 @@ class Clock:
 
         Raises:
             NotFound: The machine knows no container by `container`.
-            Conflict: The guest has not started its kernel yet.
+            Conflict: The machine has not started its kernel yet.
             NotRunning: The run has no machine.
         """
         with self._run._client._connection() as client, _translated():
@@ -7306,7 +7312,7 @@ class Clock:
         container: Optional[str] = None,
         slew: Optional[str] = None,
     ) -> results.ClockInfo:
-        """Step the guest's date, as `machine clock jump` does.
+        """Step the machine's date, as `machine clock jump` does.
 
         Args:
             by (str): The step, such as `+5s`, `-2h` or `59m50s`; no sign is
@@ -7315,7 +7321,7 @@ class Clock:
                 such as `30s`. The undo restores the offset in force before.
             container (str, optional): The container whose date steps, by
                 its id, its name, or a service with one running container;
-                the guest's date when omitted.
+                the machine's date when omitted.
             slew (str, optional): With `container`, the machine time the
                 container's date moves over instead of in one step, such
                 as `30s`; with `for_`, it slews back over the same time.
@@ -7345,7 +7351,7 @@ class Clock:
         container: Optional[str] = None,
         slew: Optional[str] = None,
     ) -> results.ClockInfo:
-        """Set the guest's date, as `machine clock set` does.
+        """Set the machine's date, as `machine clock set` does.
 
         Args:
             date (str): The date with its zone, such as `2027-03-28T00:59:50Z`.
@@ -7353,7 +7359,7 @@ class Clock:
                 undone, such as `1m`.
             container (str, optional): The container whose date is set, by
                 its id, its name, or a service with one running container;
-                the guest's date when omitted.
+                the machine's date when omitted.
             slew (str, optional): With `container`, the machine time the
                 container's date moves over instead of in one step, such
                 as `30s`; with `for_`, it slews back over the same time.
@@ -7442,12 +7448,12 @@ class Clock:
         for_: Optional[str] = None,
         container: Optional[str] = None,
     ) -> results.ClockInfo:
-        """Step the guest's date to a drawn offset each period, as `machine
+        """Step the machine's date to a drawn offset each period, as `machine
         clock jitter` does.
 
         Each period of machine time the date is set to a value drawn from
         `choices`, around the date the jitter leaves alone, as NTP steps a
-        clock. The first step is taken when the guest takes the command. A
+        clock. The first step is taken when the machine takes the command. A
         jump or a set moves the date under the jitter.
 
         Example:
@@ -7466,7 +7472,7 @@ class Clock:
                 force before is back, such as `5m`.
             container (str, optional): The container whose date jitters, by
                 its id, its name, or a service with one running container;
-                the guest's date when omitted.
+                the machine's date when omitted.
 
         Returns:
             ClockInfo: The date as it stands, the change waiting.
@@ -7487,12 +7493,12 @@ class Clock:
             return self._info(client, state, one)
 
     def leap(self, which: str) -> results.ClockInfo:
-        """Insert or delete a second at the next UTC midnight of the guest's
-        date, as `machine clock leap` does.
+        """Insert or delete a second at the next UTC midnight of the
+        machine's date, as `machine clock leap` does.
 
-        The guest kernel inserts 23:59:60 or skips 23:59:59, as an NTP
+        The machine's kernel inserts 23:59:60 or skips 23:59:59, as an NTP
         daemon's leap flag asks it to, and every container moves with the
-        guest's date.
+        machine's date.
 
         Example:
             >>> run.clock.set("2026-12-31T23:59:50Z")
@@ -7518,13 +7524,13 @@ class Clock:
             return self._info(client, state, None)
 
     def reset(self, *, container: Optional[str] = None) -> results.ClockInfo:
-        """Step the guest's date and every container's back to machine time,
-        as `machine clock reset` does, or return one container to the guest's
-        date.
+        """Step the machine's date and every container's back to machine
+        time, as `machine clock reset` does, or return one container to the
+        machine's date.
 
         Args:
             container (str, optional): The container that returns to the
-                guest's date, by its id, its name, or a service with one
+                machine's date, by its id, its name, or a service with one
                 running container. A stopped container with an offset is
                 found by its id or its name.
 
@@ -7644,7 +7650,7 @@ class Rng:
     """The machine's RNG device, as `Run.rng`; not created directly.
 
     Call it to read the seed, as `machine rng` does. The device gives the
-    guest its random bytes from a seed, so a run's random numbers replay
+    machine its random bytes from a seed, so a run's random numbers replay
     exactly, and a branch seeded from another number draws others.
 
     Example:
@@ -7660,7 +7666,8 @@ class Rng:
         """Read the seed, as `machine rng` does.
 
         Returns:
-            RngInfo: The seed, and whether the guest reseeds at once.
+            RngInfo: The seed, and whether the machine's kernel reseeds at
+                once.
 
         Raises:
             InvalidArgument: The run was created without an RNG device.
@@ -7672,7 +7679,7 @@ class Rng:
         """Seed the device again, as `machine rng seed` does.
 
         The run records the seed, so a replay seeds the device at the same
-        point. A guest kernel that reads the seed reseeds its own generator
+        point. A kernel that reads the seed reseeds its own generator
         at once.
 
         Args:
@@ -7703,7 +7710,7 @@ class Decisions:
     Call it to read the decisions and the rules, as `machine decisions`
     does. A program decides through the library the machine serves: a
     random value, a choice of named options, or bytes of an input. The
-    guest kernel answers each decision from the first rule that takes it,
+    machine's kernel answers each decision from the first rule that takes it,
     or from the default stream of its site. A rule answers from a list, one
     value, option or input a decision, and stops matching once the list is
     used up. The run records every rule, so a replay answers the same
@@ -7731,7 +7738,7 @@ class Decisions:
                 counted, and the rules.
 
         Raises:
-            Conflict: The guest has not started its kernel yet.
+            Conflict: The machine has not started its kernel yet.
             NotRunning: The run has no machine.
         """
         with self._run._client._connection() as client, _translated():
@@ -7754,7 +7761,7 @@ class Decisions:
     def off(
         self, *, decisions: Optional[bool] = None, events: Optional[bool] = None
     ) -> results.DecisionsInfo:
-        """Turn parts of the guest API off or on, as `--no-decisions` and
+        """Turn parts of the Machine SDK off or on, as `--no-decisions` and
         `--events` do.
 
         Args:

@@ -295,15 +295,15 @@ class Disks:
                 replacing whatever it carried. A run created from this disk
                 inherits them. An empty value removes one.
             size (int, optional): The disk's size in MB, which is the size of
-                the guest's root filesystem. Defaults to what the source needs
+                the machine's root filesystem. Defaults to what the source needs
                 plus a gigabyte, rounded up to a whole GB. The platform takes
                 about 285MB of it, the images take what they unpack to, and
-                the rest is what the guest can write. A size below what the
+                the rest is what the machine can write. A size below what the
                 source needs is refused.
             load_at_boot (bool): Keep the images on the disk as save tars
                 that Docker loads each time the disk boots. By default the
                 build writes them into the disk's Docker store, and the disk
-                boots with every image present. A guest that runs `docker
+                boots with every image present. A machine that runs `docker
                 save` or `docker push` on one of them needs this. Such a disk
                 holds each image twice and is sized for both.
 

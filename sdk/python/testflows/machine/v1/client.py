@@ -345,8 +345,8 @@ class Client:
                 or a pattern. `Run.fork` describes the patterns and which
                 of a kept and a dropped name decides.
             cpus (int, optional): vCPUs.
-            mem (int, optional): Guest memory in MB.
-            mem_type (str, optional): Guest memory backing: `auto` or
+            mem (int, optional): The machine's memory in MB.
+            mem_type (str, optional): The machine's memory backing: `auto` or
                 `hugepages`.
             mem_mode (str, optional): How a cold restore maps memory:
                 `auto`, `map` or `lazy`.
@@ -356,9 +356,9 @@ class Client:
             fs_sync (bool, optional): Mount the root filesystem `sync`, so
                 writes reach the disk at once.
             fs_dirsync (bool, optional): Mount it `dirsync`.
-            fb (str, optional): Open a framebuffer to watch the guest:
+            fb (str, optional): Open a framebuffer to watch the machine:
                 `vnc`, `gtk`, `sdl` or `none`.
-            rng (bool, optional): Give the guest an RNG device, whose seed
+            rng (bool, optional): Give the machine an RNG device, whose seed
                 a branch can change; on by default, False leaves it out.
             rng_seed (int, optional): The RNG's seed; the same seed gives
                 the same random bytes.
@@ -375,7 +375,7 @@ class Client:
             pin_cpu (int, optional): Pin this machine to a host CPU; the
                 default lets it pick the least-loaded. A CPU belongs to one
                 machine, so the run does not keep it.
-            vtime_base (int, optional): The guest's clock at boot, in Unix
+            vtime_base (int, optional): The machine's clock at boot, in Unix
                 seconds; defaults to 2026-03-01.
             vtime_rate (str, optional): Virtual nanoseconds per instruction,
                 `n` or `n/d`.
@@ -422,7 +422,7 @@ class Client:
                 dispatch may run with no other stop, in code that retires no
                 branch. Defaults to 100,000,000.
             irq_wait (int, optional): How many branches a dispatch runs
-                while an interrupt waits for the guest to take it. Defaults
+                while an interrupt waits for the vCPU to take it. Defaults
                 to 200.
             wait (bool, optional): Return once the machine accepts commands.
                 Defaults to True.
