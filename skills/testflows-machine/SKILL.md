@@ -2,7 +2,7 @@
 name: testflows-machine
 description: Everything about TestFlows Machine, a deterministic simulation testing environment, and how to use it to reproduce rare bugs on purpose and prove fixes. Use when the person asks what TestFlows Machine is, what it can do for their project, what it costs or how to start; mentions deterministic simulation testing; or has a flaky or rare failure, a race, a hang, a timeout or a fault to reproduce, or a fix to verify. Covers what it is and its plans, installing and signing in the machine client with the person's help, sessions and disks, forcing the exact interleaving or fault the code points at, fuzzing when it points at none, and proving the fix.
 metadata:
-  version: "20261123.1"
+  version: "20261203.1"
 ---
 
 # TestFlows Machine
@@ -203,8 +203,8 @@ go on with this version.
 ## Rules
 
 - You sign the client in with your person's help: they read a code from an
-  email or a page and tell it to you. They accept the Terms of Service
-  themselves, on the page the sign-up email opens. Never accept them for
+  email and tell it to you. They sign up themselves, on the signup page in a
+  browser, and accept the Terms of Service there. Never accept them for
   your person.
 - Ask before you use credits or pay: a session costs credits while it
   runs. The API key the set-up saves is part of signing in; ask

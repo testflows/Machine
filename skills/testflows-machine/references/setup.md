@@ -9,14 +9,17 @@ this computer's network. When one is refused, send a new one.
 Run `machine --version`. If it prints a version, go to step 2.
 
 If `machine` is missing, ask your person: "Do you have a TestFlows Machine
-account? What is your email address?" Then install. The installer signs in
-before it downloads, so it takes the same steps as signing in:
+account? What is your email address?" If they have none, give them the signup
+page, https://testflows.com/machine/portal/signup/, and wait until they have
+created the account from the emailed link. An account is made only there, by
+a person in a browser.
+
+Then install. The installer signs in before it downloads, so it takes the same
+steps as signing in:
 
 ```bash
-# Has an account: emails a sign-in code
+# Emails a sign-in code
 curl https://testflows.com/machine/install -fsS | bash -s -- --email <address>
-# Needs one: emails a sign-up link; its page shows the Terms to accept, then a code
-curl https://testflows.com/machine/install -fsS | bash -s -- --email <address> --signup
 # With the code: installs the client and saves an API key for it
 curl https://testflows.com/machine/install -fsS | bash -s -- --email <address> --code <code>
 ```
@@ -33,14 +36,15 @@ exit code `2`, go to step 3.
 
 ## 3. Sign in
 
-Ask your person whether they have an account and its email address.
+Ask your person whether they have an account and its email address. If they
+have none, give them the signup page,
+https://testflows.com/machine/portal/signup/, and wait until they have
+created the account from the emailed link.
 
 ```bash
-# Has an account: emails a sign-in code
+# Emails a sign-in code
 machine login --email <address>
-# Needs one: emails a sign-up link; its page shows the Terms to accept, then a code
-machine account signup --email <address>
-# With the code from the email or the page
+# With the code from the email
 machine login --email <address> --code <code>
 # Save an API key, so the client stays signed in after the login ends
 machine account api-keys create <name> --save

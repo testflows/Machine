@@ -84,9 +84,9 @@ checking the download yourself.
 
 ## Sign up
 
-The installer creates your account if you don't have one. You can also sign up
-on the [sign-up page](https://testflows.com/machine/portal/signup/) or with
-`machine account signup`. Then sign in from the terminal:
+Sign up on the [signup page](https://testflows.com/machine/portal/signup/), in
+a browser. We email you a link, and its page creates your account. Then sign
+in from the terminal:
 
 ```bash
 machine login
