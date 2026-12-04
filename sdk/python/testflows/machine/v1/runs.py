@@ -7216,7 +7216,7 @@ class Faults:
                 f"machine syscalls {self._run.name}",
             )
         # A fault on a syscall a C library's function does not make: added,
-        # and said, as `machine inject add syscall` says it.
+        # with the warning `machine inject add syscall` prints.
         for note in shown.notes:
             warnings.warn(note, UserWarning, stacklevel=2)
         return results.faults(_faults.as_json(shown))
