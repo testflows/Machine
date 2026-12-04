@@ -12,8 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Bombadil's terminal examples in one service. The command is the time limit
-
 # Bombadil's nano example, with the Bombadil that loads libvoidstar.so. The
 # command is the example's time limit.
 services:

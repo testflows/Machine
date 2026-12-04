@@ -360,8 +360,9 @@ class Client:
                 `vnc`, `gtk`, `sdl` or `none`.
             rng (bool, optional): Give the machine an RNG device, whose seed
                 a branch can change; on by default, False leaves it out.
-            rng_seed (int, optional): The RNG's seed; the same seed gives
-                the same random bytes.
+            rng_seed (int, optional): The RNG's seed, and the seed of the
+                decisions' default stream; the same seed gives the same random
+                bytes and the same default answers.
             daemon (bool, optional): Wait for commands; False runs the
                 machine to completion. The run keeps it, and every later
                 start and fork repeats it. Defaults to True.

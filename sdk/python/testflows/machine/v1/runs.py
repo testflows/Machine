@@ -23,6 +23,7 @@ from __future__ import annotations
 import builtins
 import dataclasses
 import io
+import itertools
 import os
 import shlex
 import time
@@ -76,6 +77,7 @@ from testflows.machine._core import coverage as _coverage
 from testflows.machine._core import decision_functions as _decision_functions
 from testflows.machine._core import decision_rules as _decision_rules
 from testflows.machine._core import decisions as _decisions
+from testflows.machine._core import events as _events
 from testflows.machine._core import net as _net
 from testflows.machine._core import process as _process
 from testflows.machine._core import profile as _profile
@@ -771,6 +773,8 @@ class Run:
         fast_backstop: Optional[int] = None,
         irq_wait: Optional[int] = None,
         rng_seed: Optional[int] = None,
+        decisions: Optional[bool] = None,
+        events: Optional[bool] = None,
         daemon: Optional[bool] = None,
         single_step: Optional[bool] = None,
         limit: Optional[int] = None,
@@ -849,9 +853,17 @@ class Run:
                 default. None is this run's.
             rng_seed (int, optional): Seed the branch's RNG device from this
                 number once it is up, so its machine draws other random
-                numbers. Needs `start` and `wait`, and an RNG device, which
-                a run has unless created with `rng=False`. None keeps this
-                run's generator.
+                numbers, and its decisions' default stream where the run
+                records decisions. Needs `start` and `wait`, and an RNG
+                device, which a run has unless created with `rng=False`.
+                None keeps this run's generator.
+            decisions (bool, optional): True records the branch's decisions
+                and asks the rules, as `--decisions`; False answers every
+                decision from the default stream at full speed, as
+                `--no-decisions`. None keeps this run's.
+            events (bool, optional): True writes the branch's events, as
+                `--events`; False writes none, as `--no-events`. None keeps
+                this run's.
             daemon (bool, optional): Wait for commands, or with False run to
                 completion. The branch keeps it, as a run keeps what it was
                 created with; defaults to this run's.
@@ -931,6 +943,7 @@ class Run:
                 output=_args.stored(keep_output, drop_output),
                 pin_cpu=_pin_cpu_of(pin_cpu),
                 rng_seed=_rng_seed_of(rng_seed),
+                decision_parts={"decisions": decisions, "events": events},
                 wait=wait,
                 timeout_s=timeout,
             ),
@@ -955,6 +968,8 @@ class Run:
         fast_backstop: Optional[int] = None,
         irq_wait: Optional[int] = None,
         rng_seed: Optional[int] = None,
+        decisions: Optional[bool] = None,
+        events: Optional[bool] = None,
         daemon: Optional[bool] = None,
         single_step: Optional[bool] = None,
         limit: Optional[int] = None,
@@ -1008,6 +1023,8 @@ class Run:
             irq_wait (int, optional): As for `fork`.
             rng_seed (int, optional): Seed the new root's RNG device, as for
                 `fork`.
+            decisions (bool, optional): As for `fork`.
+            events (bool, optional): As for `fork`.
             daemon (bool, optional): Wait for commands, or with False run to
                 completion. The new root keeps it, as a run keeps what it was
                 created with; defaults to this run's.
@@ -1064,6 +1081,7 @@ class Run:
                 output=_args.stored(keep_output, drop_output),
                 pin_cpu=_pin_cpu_of(pin_cpu),
                 rng_seed=_rng_seed_of(rng_seed),
+                decision_parts={"decisions": decisions, "events": events},
                 wait=wait,
                 timeout_s=timeout,
             ),
@@ -1086,6 +1104,8 @@ class Run:
         fast_backstop: Optional[int] = None,
         irq_wait: Optional[int] = None,
         rng_seed: Optional[int] = None,
+        decisions: Optional[bool] = None,
+        events: Optional[bool] = None,
         keep_output: "Sequence[str] | str | None" = None,
         drop_output: "Sequence[str] | str | None" = None,
         wait: bool = True,
@@ -1127,6 +1147,8 @@ class Run:
             irq_wait (int, optional): As for `fork`.
             rng_seed (int, optional): Seed the branch's RNG device once the
                 machine is on it, as for `fork`.
+            decisions (bool, optional): As for `fork`.
+            events (bool, optional): As for `fork`.
             keep_output (str or list[str], optional): Sources whose output
                 the branch stores though it is dropped, as for `fork`.
             drop_output (str or list[str], optional): Sources whose output
@@ -1165,6 +1187,7 @@ class Run:
                 ),
                 output=_args.stored(keep_output, drop_output),
                 rng_seed=_rng_seed_of(rng_seed),
+                decision_parts={"decisions": decisions, "events": events},
                 wait=wait,
                 timeout_s=timeout,
             ),
@@ -3349,6 +3372,11 @@ class Run:
     def coverage(self) -> "Coverage":
         """Coverage: The coverage modules and the edges hit."""
         return Coverage(self)
+
+    @property
+    def events(self) -> "Events":
+        """Events: The events the run's programs reported."""
+        return Events(self)
 
     @property
     def axis(self) -> "Axis":
@@ -7709,7 +7737,8 @@ class Decisions:
     created directly.
 
     Call it to read the decisions and the rules, as `machine decisions`
-    does. A program decides through the library the machine serves: a
+    does, and with keywords to change a setting, as its flags do. A program
+    decides through the Machine SDK: a
     random value, a choice of named options, or bytes of an input. The
     machine's kernel answers each decision from the first rule that takes it,
     or from the default stream of its site. A rule answers from a list, one
@@ -7730,21 +7759,56 @@ class Decisions:
 
     def __init__(self, run: Run) -> None:
         self._run = run
+        self.functions = DecisionFunctions(run)
 
-    def __call__(self) -> results.DecisionsInfo:
-        """Read the decisions and the rules, as `machine decisions` does.
+    def __call__(
+        self,
+        *,
+        decisions: Optional[bool] = None,
+        events: Optional[bool] = None,
+        intercept: Optional[bool] = None,
+    ) -> results.DecisionsInfo:
+        """Read the decisions and the rules, as `machine decisions` does,
+        and change a setting first, as its flags do.
+
+        `intercept` makes the random draws of programs started after the
+        call decisions. It takes libc's `rand`, `random`, `lrand48`,
+        `drand48`, `mrand48`, `arc4random` and `arc4random_uniform`. It also
+        takes Python's `random`, Perl's `rand`, Node's `Math.random`,
+        `java.util.Random` and `std::random_device`.
+        Each is a decision at its stack site, such as
+        `random/randbelow/main.py:42/<id>`. With no rule a draw keeps its own
+        value. A setting made before the machine starts takes effect when it
+        starts.
+
+        Args:
+            decisions (bool or None): True records decisions and asks the
+                rules, as `--decisions`; False answers every decision from
+                the default stream at full speed, as `--no-decisions`. None
+                keeps it.
+            events (bool or None): True writes events, as `--events`; False
+                writes none, as `--no-events`. None keeps it.
+            intercept (bool or None): True intercepts, as `--intercept`;
+                False stops, as `--no-intercept`. None keeps it.
 
         Returns:
             DecisionsInfo: The seed, the decisions, events and new edges
-                counted, and the rules.
+                counted, and the rules, after any change.
 
         Raises:
             Conflict: The machine has not started its kernel yet.
             NotRunning: The run has no machine.
+            Error: `intercept` on a machine that does not intercept draws.
         """
+        parts = {"decisions": decisions, "events": events}
         with self._run._client._connection() as client, _translated():
-            state = client.decisions(self._run.id)
-        return results.decisions(_decisions.as_json(state))
+            if intercept is not None:
+                state = _decisions.intercept_set(client, self._run.id, intercept)
+            if decisions is not None or events is not None:
+                state = _decisions.parts_set(client, self._run.id, parts)
+            elif intercept is None:
+                state = client.decisions(self._run.id)
+            return _decisions_info(client, self._run.id, state)
 
     def seed(self, seed: int) -> results.DecisionsInfo:
         """Seed the default stream again, as `machine decisions seed` does.
@@ -7757,53 +7821,7 @@ class Decisions:
         """
         with self._run._client._connection() as client, _translated():
             state = _decisions.seed_set(client, self._run.id, int(seed))
-        return results.decisions(_decisions.as_json(state))
-
-    def off(
-        self, *, decisions: Optional[bool] = None, events: Optional[bool] = None
-    ) -> results.DecisionsInfo:
-        """Turn parts of the Machine SDK off or on, as `--no-decisions` and
-        `--events` do.
-
-        Args:
-            decisions (bool or None): True records decisions and asks the
-                rules; False answers every decision from the default stream
-                at full speed. None keeps it.
-            events (bool or None): True writes events; False writes none.
-                None keeps it.
-
-        Returns:
-            DecisionsInfo: The decisions after the change.
-        """
-        with self._run._client._connection() as client, _translated():
-            state = _decisions.parts_set(
-                client, self._run.id, {"decisions": decisions, "events": events}
-            )
-        return results.decisions(_decisions.as_json(state))
-
-    def intercept(self, on: bool = True) -> results.DecisionsInfo:
-        """Make the random draws of programs started after this call
-        decisions, as `machine decisions --intercept` does.
-
-        The draws taken are `rand` of libc, `random` of Python, `rand` of
-        Perl, `Math.random` of Node, `java.util.Random` and
-        `std::random_device`. Each is a decision at its stack site, such as
-        `random/randbelow/main.py:42/<id>`. With no rule a draw keeps its own
-        value. The machine keeps a setting made before the run starts until
-        it does.
-
-        Args:
-            on (bool): True intercepts; False stops intercepting.
-
-        Returns:
-            DecisionsInfo: The decisions after the change.
-
-        Raises:
-            Error: The run's machine does not intercept draws.
-        """
-        with self._run._client._connection() as client, _translated():
-            state = _decisions.intercept_set(client, self._run.id, bool(on))
-        return results.decisions(_decisions.as_json(state))
+            return _decisions_info(client, self._run.id, state)
 
     def add(
         self,
@@ -7883,7 +7901,7 @@ class Decisions:
                 values=None if values is None else [int(v) for v in values],
                 inputs=None if inputs is None else [bytes(i) for i in inputs],
             )
-        return results.decisions(_decisions.as_json(state))
+            return _decisions_info(client, self._run.id, state)
 
     def delete(self, number: int) -> results.DecisionsInfo:
         """Delete rule `number`, as `machine decisions delete` does. Its
@@ -7897,7 +7915,7 @@ class Decisions:
         """
         with self._run._client._connection() as client, _translated():
             state = _decision_rules.delete(client, self._run.id, number)
-        return results.decisions(_decisions.as_json(state))
+            return _decisions_info(client, self._run.id, state)
 
     def sites(self) -> tuple[results.DecisionSite, ...]:
         """List the sites where programs made decisions, as `machine
@@ -7914,9 +7932,37 @@ class Decisions:
                 names = _decisions.container_names(client.containers(self._run.id))
         return results.decision_sites(_decisions.sites_as_json(sites, names, overflow))
 
-    def functions(self) -> tuple[results.DecisionFunction, ...]:
-        """List the functions whose return values are decisions, as `machine
-        decisions functions` does, one for each return instruction.
+
+def _decisions_info(client: Any, run_id: str, state: Any) -> results.DecisionsInfo:
+    """The public form of a decisions state, a rule's container named."""
+    names: dict[str, str] = {}
+    if _decisions.rules_in_containers(state):
+        names = _decisions.container_names_of(client, run_id)
+    return results.decisions(_decisions.as_json(state, names))
+
+
+class DecisionFunctions:
+    """The functions whose return values are decisions, as
+    `Run.decisions.functions`; not created directly.
+
+    Call it to list them, as `machine decisions functions` does. Each return
+    value of an intercepted function is a decision at
+    random/<function>/<caller>, the function's own value with no rule. This
+    reaches a static binary, a Go program, or a program's own generator.
+
+    Example:
+        >>> run.decisions.functions.add("rand", at=412, range_=2**31)
+        (DecisionFunction(number=1, name='rand', ...),)
+        >>> run.decisions.functions.delete(1)
+        ()
+    """
+
+    def __init__(self, run: Run) -> None:
+        self._run = run
+
+    def __call__(self) -> tuple[results.DecisionFunction, ...]:
+        """List the functions intercepted, as `machine decisions functions`
+        does, one for each return instruction.
 
         Returns:
             tuple[DecisionFunction, ...]: The functions intercepted.
@@ -7925,21 +7971,18 @@ class Decisions:
             found = _decision_functions.listed(client, self._run.id)
         return results.decision_functions(_decision_functions.as_json(found))
 
-    def add_functions(
-        self, tid: int, *names: str, go: bool = False, range_: int = 0
+    def add(
+        self, *names: str, at: int, go: bool = False, range_: int = 0
     ) -> tuple[results.DecisionFunction, ...]:
         """Intercept functions of a running program, as `machine decisions
-        functions add` does: each return value is a decision at
-        random/<function>/<caller>, the function's own value with no rule.
+        functions add --at` does.
 
-        The functions are found by name in the files of task `tid`. Every
+        The functions are found by name in the files of task `at`. Every
         process of the file is intercepted, those started after included.
-        This reaches a static binary, a Go program, or a program's own
-        generator.
 
         Args:
-            tid (int): A task that runs the program.
             *names (str): Function names, as `machine symbols` lists them.
+            at (int): A task that runs the program.
             go (bool): Intercept the generators of Go's math/rand and
                 math/rand/v2.
             range_ (int): The values the functions return, 0 to range_ - 1;
@@ -7956,16 +7999,16 @@ class Decisions:
         """
         with self._run._client._connection() as client, _translated():
             found = _decision_functions.add(
-                client, self._run.id, int(tid), list(names), go=go, range_=range_
+                client, self._run.id, int(at), list(names), go=go, range_=range_
             )
         return results.decision_functions(_decision_functions.as_json(found))
 
-    def delete_function(self, number: int) -> tuple[results.DecisionFunction, ...]:
+    def delete(self, number: int) -> tuple[results.DecisionFunction, ...]:
         """Stop intercepting a return instruction, as `machine decisions
         functions delete` does.
 
         Args:
-            number (int): The function's number, as `functions` lists it.
+            number (int): The function's number, as the listing gives it.
 
         Returns:
             tuple[DecisionFunction, ...]: The functions still intercepted.
@@ -7980,8 +8023,8 @@ class Coverage:
     directly.
 
     Call it to list the modules, as `machine coverage` does. A program built
-    with coverage instrumentation registers its modules through the library
-    the machine serves. The machine records an edge the first time any
+    with coverage instrumentation registers its modules through the Machine
+    SDK. The machine records an edge the first time any
     process of the program hits it, and a branch has its parent's edges, so
     an edge is new once along a lineage. `Run.run(until="coverage=+1")`
     runs to the next new edge, and `Run.fork(at="coverage:N")` forks at one.
@@ -8018,3 +8061,178 @@ class Coverage:
         """
         with self._run._client._connection() as client, _translated():
             return client.coverage_edges(self._run.id, module)
+
+
+class Events:
+    """The events a run's programs reported, as `Run.events`; not created
+    directly.
+
+    Call it to list them, as `machine events` does. A program reports
+    assertions, its setup and events of its own through the Machine SDK,
+    which writes each to the file `events`. A program whose Antithesis SDK
+    finds no Machine SDK writes them to `sdk.jsonl` in its
+    ANTITHESIS_OUTPUT_DIR, and the listing reads those too. The events come
+    from what the run stored, across its lineage: the machine need not run.
+
+    Example:
+        >>> [e.key for e in run.events(n="-3")]
+        ['antithesis_setup', 'antithesis_assert', 'antithesis_assert']
+        >>> run.events(outcome=["failed"])
+        ()
+        >>> run.events.sources()
+        (EventSource(source='events', events=42),)
+    """
+
+    def __init__(self, run: Run) -> None:
+        self._run = run
+
+    def __call__(
+        self,
+        *,
+        n: str = "-25",
+        key: Optional[str] = None,
+        outcome: Sequence[str] = (),
+        in_: Optional[str] = None,
+        entries: Optional[tuple[int, int]] = None,
+        source: Optional[str] = None,
+    ) -> tuple[results.Event, ...]:
+        """List the events, as `machine events` does. Every filter given has
+        to hold.
+
+        Args:
+            n (str): Which of the events the filters hold, as `-n` takes it:
+                `-25` the last 25, `10:20` the tenth to the twentieth.
+            key (str or None): Events of this key alone, such as
+                `antithesis_setup`.
+            outcome (Sequence[str]): Assertions of these outcomes alone:
+                `declared`, `passed`, `unmet` or `failed`.
+            in_ (str or None): Events a task wrote: `comm=name`, `tid=n`,
+                `tgid=n` or `all`.
+            entries (tuple[int, int] or None): Events of the entries A to B,
+                both included.
+            source (str or None): Events of one file: `events`, or the path
+                of an `sdk.jsonl`, as `sources` lists them.
+
+        Returns:
+            tuple[Event, ...]: The events, oldest first.
+
+        Raises:
+            InvalidArgument: A filter is not one the command takes, or
+                `source` holds no events.
+        """
+        with self._run._client._connection() as client, _translated():
+            sources = _events.files(client, self._run.id)
+            shown = _event_filter(
+                self._run.name, sources, key, outcome, in_, entries, source, None
+            )
+            window = _events.Window(
+                _events.read(client, self._run.id, sources, shown), n
+            )
+            return tuple(results.event(_events.as_json(one)) for one in window)
+
+    def search(
+        self,
+        pattern: str,
+        *,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        to: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        most: Optional[int] = None,
+        key: Optional[str] = None,
+        outcome: Sequence[str] = (),
+        in_: Optional[str] = None,
+        source: Optional[str] = None,
+    ) -> tuple[results.Event, ...]:
+        """List the events whose line matches a regular expression, as
+        `machine events search` does, with the same filters as the call.
+
+        Args:
+            pattern (str): The regular expression.
+            from_ (str or Point or Place or Checkpoint, optional): The point
+                the search begins at. None begins at the start.
+            to (str or Point or Place or Checkpoint, optional): The point it
+                ends at. None ends at the end.
+            most (int, optional): End after this many matches.
+            key, outcome, in_, source: As the call takes them.
+
+        Returns:
+            tuple[Event, ...]: The matches, oldest first.
+
+        Raises:
+            InvalidArgument: `pattern` is not a regular expression, `most`
+                is less than 1, or a filter or a point is not one the
+                command takes.
+        """
+        if most is not None and most < 1:
+            raise InvalidArgument(f"most is 1 or more, not {most}.")
+        with self._run._client._connection() as client, _translated():
+            sources = _events.files(client, self._run.id)
+            entries = None
+            if from_ is not None or to is not None:
+                entries = _branching.entry_range(
+                    client,
+                    self._run.id,
+                    _point_text(client, self._run.id, "from_", from_),
+                    _point_text(client, self._run.id, "to", to),
+                )
+            shown = _event_filter(
+                self._run.name,
+                sources,
+                key,
+                outcome,
+                in_,
+                entries,
+                source,
+                _events.search_of(pattern),
+            )
+            found = _events.read(client, self._run.id, sources, shown)
+            return tuple(
+                results.event(_events.as_json(one))
+                for one in itertools.islice(found, most)
+            )
+
+    def sources(self) -> tuple[results.EventSource, ...]:
+        """List the files that hold the run's events, each with how many it
+        holds, as `machine events sources` does.
+
+        Returns:
+            tuple[EventSource, ...]: `events`, then each `sdk.jsonl` the run
+                stored.
+        """
+        with self._run._client._connection() as client, _translated():
+            return tuple(
+                results.EventSource(
+                    source=one.name,
+                    events=sum(1 for _ in _events.read(client, self._run.id, [one])),
+                )
+                for one in _events.files(client, self._run.id)
+            )
+
+
+def _event_filter(
+    run_name: str,
+    sources: list[Any],
+    key: Optional[str],
+    outcome: Sequence[str],
+    in_: Optional[str],
+    entries: Optional[tuple[int, int]],
+    source: Optional[str],
+    search: Any,
+) -> Any:
+    """The core's filter of events, from the SDK's keywords as `machine
+    events` takes its options; RUN_NAME is the run a refusal's hint names."""
+    chosen = None
+    if source is not None:
+        try:
+            chosen = _console_source.parse(source)
+        except ValueError:
+            raise InvalidArgument(f"Not a source: {source}.") from None
+        if chosen not in sources:
+            raise InvalidArgument(f"No events in {source}.")
+    return _events.Filter(
+        key=key,
+        outcomes=_events.outcomes_of(",".join(outcome)) if outcome else frozenset(),
+        search=search,
+        source=chosen,
+        entries=entries,
+        writer=None if in_ is None else _events.writer_of(in_, run_name),
+    )

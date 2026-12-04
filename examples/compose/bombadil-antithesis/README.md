@@ -2,14 +2,16 @@
 
 [Bombadil](https://github.com/antithesishq/bombadil) is a property-based
 tester for web and terminal UIs, built with the Antithesis SDK. In Antithesis,
-it finds `/usr/lib/libvoidstar.so`, the library the SDK talks to, and the
-variable `ANTITHESIS_OUTPUT_DIR`. This example runs Bombadil's nano example
-in a machine, where it finds both, unmodified, as it does in Antithesis.
+it finds `/usr/lib/libvoidstar.so`, the library the Antithesis SDK calls, and
+the variable `ANTITHESIS_OUTPUT_DIR`. This example runs Bombadil's nano
+example in a machine, where the unmodified Bombadil finds both, as it does in
+Antithesis.
 
-Every machine serves `/usr/lib/libvoidstar.so` in every container, whatever
-the image has at that path, and sets `ANTITHESIS_OUTPUT_DIR` in each service
-of a disk built with `machine disks build`. A program built with an
-Antithesis SDK needs no change to find them.
+Every machine serves the Machine SDK at `/usr/lib/libvoidstar.so` in every
+container, whatever the image has at that path, and sets
+`ANTITHESIS_OUTPUT_DIR` in each service of a disk built with `machine disks
+build`. The Machine SDK is compatible with the Antithesis SDK, so a program
+built with it needs no change to find them.
 
 ## Why this image
 

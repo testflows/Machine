@@ -1604,7 +1604,11 @@ class DecisionRule(_Record):
             `Decisions.refill` take.
         kind (str): `random`, `choice` or `bytes`.
         site (str): The site it answers, and the sites under it; "" for any.
-        in_ (str): Whose decisions it answers, as `in_` takes it.
+        in_ (str): Whose decisions it answers, as a person reads it:
+            `all`, `comm=app`, `tid=n`, `tgid=n`, a program's path, or
+            `container=` and the container's name.
+        in_id (str): The same as `in_` was stored. It differs only for a
+            container, which it names by its id.
         options (str or None): A choice rule's options, the hash of the
             options it was written for, or `any`; None for another kind.
         after (int): How many matching decisions go through first.
@@ -1617,6 +1621,7 @@ class DecisionRule(_Record):
     kind: str
     site: str
     in_: str
+    in_id: str
     options: Optional[str]
     after: int
     values: int
@@ -1632,13 +1637,15 @@ class DecisionsInfo(_Record):
         seed (int): The seed of the default stream.
         decisions (int): The decisions made, the last decision's sequence.
         events (int): The events written.
-        edges (int): The new edges recorded.
+        coverage (int): The new edges recorded, as the point `coverage:N`
+            counts them.
         off (tuple[str, ...]): The parts of the Machine SDK turned off.
-        recorded (bool): Whether the run records a change.
-        records_lost (int): Records the machine read too late, missing from
-            the output sources `decisions` and `coverage`.
-        intercepting (bool): Whether the random draws of programs started
-            now are decisions, as `Decisions.intercept` sets it.
+        recorded (bool): False for a run created before decisions were
+            recorded: it draws from seed 0 and refuses a change.
+        lost (int): Decisions and edges missing from the output sources
+            `decisions` and `coverage`.
+        intercept (bool): Whether the random draws of programs started now
+            are decisions, as `Decisions.__call__(intercept=...)` sets it.
         rules (tuple[DecisionRule, ...]): The rules, in the order they
             answer.
     """
@@ -1646,11 +1653,11 @@ class DecisionsInfo(_Record):
     seed: int
     decisions: int
     events: int
-    edges: int
+    coverage: int
     off: tuple[str, ...]
     recorded: bool
-    records_lost: int
-    intercepting: bool
+    lost: int
+    intercept: bool
     rules: tuple[DecisionRule, ...]
 
 
@@ -1660,7 +1667,7 @@ class DecisionFunction(_Record):
     `Decisions.functions` lists them.
 
     Attributes:
-        number (int): Its number, as `Decisions.delete_function` takes it.
+        number (int): Its number, as `Decisions.functions.delete` takes it.
         name (str): The level of its sites, random/<name>/<caller>.
         start (int): Its first byte in the task it was found in.
         end (int): The byte after its last.
@@ -1709,7 +1716,7 @@ class CoverageModule(_Record):
 
     Attributes:
         module (int): Its number, from 1, which `Coverage.edges` takes.
-        kind (str): `sdk`, a module an SDK registered, or `guards`, a
+        kind (str): `sdk`, a module registered through the Machine SDK, or `guards`, a
             program built with sanitizer coverage.
         name (str): Its symbol file name, or the guards' file.
         edges (int): Its edges.
@@ -1734,6 +1741,68 @@ class CoverageInfo(_Record):
 
     modules: tuple[CoverageModule, ...]
     refused: int
+
+
+@dataclass(frozen=True)
+class Event(_Record):
+    """An event a program reported, as `Events.__call__` lists them: an
+    assertion, its setup, or an event of its own. Every field but the
+    numbers is the program's text, stored as it was written.
+
+    Attributes:
+        source (str): The file that holds it: `events`, or the path of an
+            `sdk.jsonl`.
+        line (int): Its line in that file, from 1.
+        entry_id (int): The entry that wrote it.
+        last_entry_id (int): The entry that wrote its last byte.
+        tgid (int): The process that wrote it.
+        tid (int): The task that wrote it.
+        comm (str): That task's comm.
+        key (str or None): The event's one key, such as
+            `antithesis_assert`; None for a line that is not one JSON object
+            of one key.
+        outcome (str or None): An assertion's outcome: `declared`, `passed`,
+            `unmet`, a Sometimes assertion that was false, or `failed`; None
+            for another event.
+        failed (bool): Whether it is an assertion that failed.
+        malformed (bool): Whether the line is not one JSON object of one key.
+        oversized (int): A line's length past the limit, whose start alone
+            is kept; 0 for any other.
+        unreadable (str or None): Why the file could not be read, for the
+            row that stands for it; None for an event.
+        event (Any): The event's object, `{key: value}`; None for a line
+            that did not parse.
+        text (str): The line as the program wrote it.
+    """
+
+    source: str
+    line: int
+    entry_id: int
+    last_entry_id: int
+    tgid: int
+    tid: int
+    comm: str
+    key: Optional[str]
+    outcome: Optional[str]
+    failed: bool
+    malformed: bool
+    oversized: int
+    unreadable: Optional[str]
+    event: Any
+    text: str
+
+
+@dataclass(frozen=True)
+class EventSource(_Record):
+    """A file that holds a run's events, as `Events.sources` lists them.
+
+    Attributes:
+        source (str): `events`, or the path of an `sdk.jsonl`.
+        events (int): The events it holds.
+    """
+
+    source: str
+    events: int
 
 
 @dataclass(frozen=True)
@@ -3164,21 +3233,22 @@ def decisions(doc: dict[str, Any]) -> DecisionsInfo:
         seed=int(doc["seed"]),
         decisions=int(doc["decisions"]),
         events=int(doc["events"]),
-        edges=int(doc["edges"]),
+        coverage=int(doc["coverage"]),
         off=tuple(str(p) for p in doc["off"]),
         recorded=bool(doc["recorded"]),
-        records_lost=int(doc.get("records_lost") or 0),
-        intercepting=bool(doc.get("intercepting")),
+        lost=int(doc["lost"]),
+        intercept=bool(doc["intercept"]),
         rules=tuple(
             DecisionRule(
                 number=int(r["rule"]),
                 kind=str(r["kind"]),
                 site=str(r["site"]),
                 in_=str(r["in"]),
+                in_id=str(r["in_id"]),
                 options=None if r.get("options") is None else str(r["options"]),
                 after=int(r["after"]),
                 values=int(r["values"]),
-                used=int(r["consumed"]),
+                used=int(r["used"]),
                 matched=int(r["matched"]),
             )
             for r in doc["rules"]
@@ -3232,6 +3302,27 @@ def coverage(doc: dict[str, Any]) -> CoverageInfo:
             for m in doc["modules"]
         ),
         refused=int(doc["refused"]),
+    )
+
+
+def event(doc: dict[str, Any]) -> Event:
+    """The public form of an event."""
+    return Event(
+        source=str(doc["source"]),
+        line=int(doc["line"]),
+        entry_id=int(doc["entry_id"]),
+        last_entry_id=int(doc["last_entry_id"]),
+        tgid=int(doc["tgid"]),
+        tid=int(doc["tid"]),
+        comm=str(doc["comm"]),
+        key=None if doc["key"] is None else str(doc["key"]),
+        outcome=None if doc["outcome"] is None else str(doc["outcome"]),
+        failed=bool(doc["failed"]),
+        malformed=bool(doc["malformed"]),
+        oversized=int(doc["oversized"]),
+        unreadable=None if doc["unreadable"] is None else str(doc["unreadable"]),
+        event=doc["event"],
+        text=str(doc["text"]),
     )
 
 

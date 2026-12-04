@@ -140,9 +140,9 @@ where a repaint takes longer than on a whole CPU:
 | 0.1 | 5 | 0 |
 | 0.05 | 2 | 0 |
 
-In a machine, the clock advances 10 ns for each branch a program retires
-(`machine vtime <run> rate`), so a repaint takes longer on it than on a fast
-host, as on a slower CPU. 20 seconds of each at each rate:
+In a machine, the clock advances 10 ns for each conditional branch a vCPU
+retires (`machine vtime <run> rate`), so a repaint takes longer on it than on
+a fast host, as on a slower CPU. 20 seconds of each at each rate:
 
 | ns per branch | screens a second | `nano` | `nano-eventually` |
 |---|---|---|---|
