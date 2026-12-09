@@ -8,7 +8,8 @@ your character died included, and try another move.
 The game plays on the machine's second serial port, `ttyS1`: you type with
 `machine send --device ttyS1` and see the screen with `machine output
 screen --source ttyS1`. The run keeps the screen of `ttyS1`, so a read at
-any point is quick, and every screen names the point it was drawn at.
+any point is quick. Every screen names the point it was read at and the
+point it last changed at, and you can fork at either.
 
 ## Build the disk
 
