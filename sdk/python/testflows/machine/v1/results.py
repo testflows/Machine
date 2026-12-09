@@ -792,9 +792,10 @@ class Screen(_Record):
         return f"#{self.entry_id}"
 
     @property
-    def last_update(self) -> str:
-        """The entry the screen last changed at, as a point: `#35351`."""
-        return f"#{self.last_update_entry_id}"
+    def last_update(self) -> Optional[str]:
+        """The entry the screen last changed at, as a point: `#35351`. None
+        when nothing has changed it yet."""
+        return f"#{self.last_update_entry_id}" if self.last_update_entry_id else None
 
     @property
     def text(self) -> str:
