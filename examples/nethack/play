@@ -1,0 +1,33 @@
+#!/bin/sh
+# Copyright 2026 Katteli Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Play NetHack on the machine's second serial port, ttyS1. A container has
+# no terminal of its own in a machine; a serial port is one, so the game
+# reads keys sent with `machine send --device ttyS1` and draws on the port
+# that `machine output --source ttyS1` reads.
+#
+# Runs as root to give the port to the player, then starts the game as the
+# player.
+set -eu
+
+TTY=/dev/ttyS1
+ROWS=24
+COLS=80
+
+chown player "$TTY"
+stty -F "$TTY" rows "$ROWS" cols "$COLS"
+exec setpriv --reuid=player --regid=player --init-groups \
+    env HOME=/home/player USER=player LOGNAME=player \
+    /opt/nethack/games/nethack <"$TTY" >"$TTY" 2>&1

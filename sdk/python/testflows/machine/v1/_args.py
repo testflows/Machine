@@ -316,18 +316,23 @@ def point(name: str, value: Optional[str]) -> Optional[str]:
 
 
 def stored(
-    keep: "Sequence[str] | str | None", drop: "Sequence[str] | str | None"
+    keep: "Sequence[str] | str | None",
+    drop: "Sequence[str] | str | None",
+    screen: "Sequence[str] | str | None" = None,
 ) -> ipc.Output:
     """What a run stores of its output besides what the directories say:
-    the sources `keep` and `drop` name, each one name or several. None
-    leaves a list to the run this one comes from, and an empty list is a
-    list of none."""
+    the sources `keep` and `drop` name, each one name or several, and the
+    sources `screen` names, whose screens the run keeps. None leaves a list
+    to the run this one comes from, and an empty list is a list of none."""
     kept = None if keep is None else _names(keep)
     dropped = None if drop is None else _names(drop)
+    screens = None if screen is None else _names(screen)
     for name in (*(kept or ()), *(dropped or ())):
         _stored_name(name)
+    for item in screens or ():
+        _stored_name(item.partition("=")[0])
     try:
-        return ipc.Output.of(kept, dropped)
+        return ipc.Output.of(kept, dropped, screens)
     except ValueError as exc:
         raise InvalidArgument(str(exc)) from None
 

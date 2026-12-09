@@ -750,6 +750,74 @@ class OutputWrite(_Record):
     comm: str
 
 
+@dataclass(frozen=True)
+class Screen(_Record):
+    """The screen a program drew on a source, as `Output.screen` returns it.
+
+    A program that draws a screen on a serial port, a game or an editor,
+    writes the codes of a terminal. The screen is what a terminal shows
+    after those bytes: a string for each row, without the blanks after its
+    last character. `str(screen)` is the rows, a line each, and `in` finds
+    text in them.
+
+    The screen is the one at entry `entry_id`, where it was read. Its last
+    update is the last entry at or before it that wrote the source or
+    reset its screen. `point` and `last_update` name the two entries as
+    every point argument takes them: `run.fork(at=screen.point)` starts a
+    branch where the screen was read, and `run.fork(at=screen.last_update)`
+    where it last changed.
+
+    Example:
+        >>> screen = run.output.screen(source="ttyS1", at="^died")
+        >>> print(screen)
+        >>> branch = run.fork(at=screen.point)
+        >>> drawn = run.fork(at=screen.last_update)
+
+    Attributes:
+        rows (tuple[str, ...]): The rows, top first.
+        entry_id (int): The entry the screen was read at.
+        last_update_entry_id (int): The last entry at or before `entry_id`
+            that changed the screen; 0 when the source wrote nothing yet.
+        source (str): The source it was drawn on, such as `ttyS1`.
+    """
+
+    rows: tuple[str, ...]
+    entry_id: int
+    last_update_entry_id: int
+    source: str
+
+    @property
+    def point(self) -> str:
+        """The entry the screen was read at, as a point: `#35400`."""
+        return f"#{self.entry_id}"
+
+    @property
+    def last_update(self) -> str:
+        """The entry the screen last changed at, as a point: `#35351`."""
+        return f"#{self.last_update_entry_id}"
+
+    @property
+    def text(self) -> str:
+        """The rows, a line each."""
+        return "\n".join(self.rows)
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __contains__(self, text: object) -> bool:
+        return isinstance(text, str) and text in self.text
+
+
+def screen(found: Any) -> Screen:
+    """The public form of one screen."""
+    return Screen(
+        rows=tuple(found.rows),
+        entry_id=found.entry_id,
+        last_update_entry_id=found.last_update_entry_id,
+        source=found.source.name,
+    )
+
+
 def output_write(write: Any) -> OutputWrite:
     """The public form of one write."""
     return OutputWrite(

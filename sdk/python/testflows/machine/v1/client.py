@@ -273,6 +273,7 @@ class Client:
         labels: Optional[dict[str, str]] = None,
         keep_output: "Sequence[str] | str | None" = None,
         drop_output: "Sequence[str] | str | None" = None,
+        screen: "Sequence[str] | str | None" = None,
         cpus: Optional[int] = None,
         mem: Optional[int] = None,
         mem_type: Optional[str] = None,
@@ -344,6 +345,12 @@ class Client:
                 the run does not store: a path, a device such as `ttyS1`,
                 or a pattern. `Run.fork` describes the patterns and which
                 of a kept and a dropped name decides.
+            screen (str or list[str], optional): Sources the run keeps a
+                terminal's screen of, as `output.screen` reads them: a
+                device such as `ttyS1`, a path, or a pattern, each with
+                `=ROWSxCOLS` or not, 24 by 80 by default. A branch has its
+                parent's unless it names its own. A screen is read without
+                it too, from the source's first stored byte, only slower.
             cpus (int, optional): vCPUs.
             mem (int, optional): The machine's memory in MB.
             mem_type (str, optional): The machine's memory backing: `auto` or
@@ -519,7 +526,7 @@ class Client:
                 kwargs["labels"] = merged
             # What `like` copied stands for each list this call does not
             # give.
-            kwargs["output"] = _args.stored(keep_output, drop_output).over(
+            kwargs["output"] = _args.stored(keep_output, drop_output, screen).over(
                 kwargs.get("output") or _ipc.STORED_BY_DIRECTORY
             )
             made = _machines.run_machine(

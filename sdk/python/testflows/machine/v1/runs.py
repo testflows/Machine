@@ -781,6 +781,7 @@ class Run:
         backstop_limit: Optional[int] = None,
         keep_output: "Sequence[str] | str | None" = None,
         drop_output: "Sequence[str] | str | None" = None,
+        screen: "Sequence[str] | str | None" = None,
         pin_cpu: Optional[int] = None,
         wait: bool = True,
         timeout: Optional[float] = None,
@@ -895,6 +896,12 @@ class Run:
                 name both cover a source, a name spelled out decides over
                 a pattern, and of two names spelled out the longer one;
                 otherwise the source is stored.
+            screen (str or list[str], optional): Sources the run keeps a
+                terminal's screen of, as `output.screen` reads them: a
+                device such as `ttyS1`, a path, or a pattern, each with
+                `=ROWSxCOLS` or not, 24 by 80 by default. A branch has its
+                parent's unless it names its own. A screen is read without
+                it too, from the source's first stored byte, only slower.
             pin_cpu (int, optional): Pin the branch's machine to a host CPU;
                 the default lets it pick the least-loaded.
             wait (bool, optional): Return once its machine accepts commands.
@@ -940,7 +947,7 @@ class Run:
                     timer_slack,
                     _stops_of(instr_margin, dispatch_bound, fast_backstop, irq_wait),
                 ),
-                output=_args.stored(keep_output, drop_output),
+                output=_args.stored(keep_output, drop_output, screen),
                 pin_cpu=_pin_cpu_of(pin_cpu),
                 rng_seed=_rng_seed_of(rng_seed),
                 decision_parts={"decisions": decisions, "events": events},
@@ -976,6 +983,7 @@ class Run:
         backstop_limit: Optional[int] = None,
         keep_output: "Sequence[str] | str | None" = None,
         drop_output: "Sequence[str] | str | None" = None,
+        screen: "Sequence[str] | str | None" = None,
         pin_cpu: Optional[int] = None,
         wait: bool = True,
         timeout: Optional[float] = None,
@@ -1040,6 +1048,12 @@ class Run:
                 the new root stores though it is dropped, as for `fork`.
             drop_output (str or list[str], optional): Sources whose output
                 the new root does not store, as for `fork`.
+            screen (str or list[str], optional): Sources the run keeps a
+                terminal's screen of, as `output.screen` reads them: a
+                device such as `ttyS1`, a path, or a pattern, each with
+                `=ROWSxCOLS` or not, 24 by 80 by default. A branch has its
+                parent's unless it names its own. A screen is read without
+                it too, from the source's first stored byte, only slower.
             pin_cpu (int, optional): Pin the new root's machine to a host CPU;
                 the default lets it pick the least-loaded.
             wait (bool, optional): Return once its machine accepts commands.
@@ -1078,7 +1092,7 @@ class Run:
                     timer_slack,
                     _stops_of(instr_margin, dispatch_bound, fast_backstop, irq_wait),
                 ),
-                output=_args.stored(keep_output, drop_output),
+                output=_args.stored(keep_output, drop_output, screen),
                 pin_cpu=_pin_cpu_of(pin_cpu),
                 rng_seed=_rng_seed_of(rng_seed),
                 decision_parts={"decisions": decisions, "events": events},
@@ -1108,6 +1122,7 @@ class Run:
         events: Optional[bool] = None,
         keep_output: "Sequence[str] | str | None" = None,
         drop_output: "Sequence[str] | str | None" = None,
+        screen: "Sequence[str] | str | None" = None,
         wait: bool = True,
         timeout: Optional[float] = None,
     ) -> "Run":
@@ -1153,6 +1168,12 @@ class Run:
                 the branch stores though it is dropped, as for `fork`.
             drop_output (str or list[str], optional): Sources whose output
                 the branch does not store, as for `fork`.
+            screen (str or list[str], optional): Sources the run keeps a
+                terminal's screen of, as `output.screen` reads them: a
+                device such as `ttyS1`, a path, or a pattern, each with
+                `=ROWSxCOLS` or not, 24 by 80 by default. A branch has its
+                parent's unless it names its own. A screen is read without
+                it too, from the source's first stored byte, only slower.
             wait (bool, optional): Return once the branch's machine accepts
                 commands. Defaults to True.
             timeout (float, optional): Seconds to wait; None waits without a
@@ -1185,7 +1206,7 @@ class Run:
                         instr_margin, dispatch_bound, fast_backstop, irq_wait
                     ),
                 ),
-                output=_args.stored(keep_output, drop_output),
+                output=_args.stored(keep_output, drop_output, screen),
                 rng_seed=_rng_seed_of(rng_seed),
                 decision_parts={"decisions": decisions, "events": events},
                 wait=wait,
@@ -3354,6 +3375,11 @@ class Run:
         return Vtime(self)
 
     @property
+    def screen(self) -> "Screens":
+        """Screens: The screens the run keeps of its sources."""
+        return Screens(self)
+
+    @property
     def rng(self) -> "Rng":
         """Rng: The machine's RNG device and its seed."""
         return Rng(self)
@@ -4218,13 +4244,21 @@ class Output:
                 for printed in client.console_sources(self._run.id)
             ]
 
-    def writes(self, *, source: str = "console") -> builtins.list[results.OutputWrite]:
+    def writes(
+        self,
+        *,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        to: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        source: str = "console",
+    ) -> builtins.list[results.OutputWrite]:
         """Return what a source printed as bytes, a write at a time, as
         `machine output <run> bytes` does.
 
         A read by lines decodes text. This returns the bytes exactly as
         they were written, each write with the entry that made it, so an
-        output file that is not text is read back unchanged.
+        output file that is not text is read back unchanged. With `from_`
+        and `to` it returns the writes of the entries between two points,
+        both included.
 
         Example:
             >>> for write in run.output.writes(source="/output/keep/app"):
@@ -4232,6 +4266,11 @@ class Output:
             1706 postgres 4096
 
         Args:
+            from_ (str or Point or Place or Checkpoint, optional): The point
+                the writes begin at, as `at` is for `fork`. None begins at
+                the first write. The offset of a write counts from here.
+            to (str or Point or Place or Checkpoint, optional): The point
+                they end at. None ends at the last write.
             source (str, optional): The source to read, as for calling
                 `output`. Defaults to "console".
 
@@ -4239,32 +4278,166 @@ class Output:
             list[OutputWrite]: The writes, in the order they were made.
 
         Raises:
-            InvalidArgument: `source` is not a source.
+            InvalidArgument: `source` is not a source, a point is not one of
+                the run, or `from_` is after `to`.
         """
         printer = _args.source(source)
         with self._run._client._connection() as client, _translated():
+            first, last = _branching.entry_range(
+                client,
+                self._run.id,
+                _point_text(client, self._run.id, "from_", from_),
+                _point_text(client, self._run.id, "to", to),
+            )
             return [
                 results.output_write(write)
-                for write in client.output_writes(self._run.id, source=printer)
+                for write in _log_lines.output_bytes(
+                    client, self._run.id, printer, first=first, last=last
+                )
             ]
 
-    def bytes(self, *, source: str = "console") -> builtins.bytes:
+    def bytes(
+        self,
+        *,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        to: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        source: str = "console",
+    ) -> builtins.bytes:
         """Return what a source printed as bytes, exactly as written.
 
         Example:
             >>> core = run.output.bytes(source="/output/keep/app/core.bin")
+            >>> drawn = run.output.bytes(source="ttyS1", to=booted)
 
         Args:
+            from_ (str or Point or Place or Checkpoint, optional): The point
+                the bytes begin at, as for `writes`. None begins at the
+                first byte.
+            to (str or Point or Place or Checkpoint, optional): The point
+                they end at. None ends at the last byte.
             source (str, optional): The source to read, as for calling
                 `output`. Defaults to "console".
 
         Returns:
-            bytes: Every byte the source printed, in the order written.
+            bytes: The bytes the source printed, in the order written.
+
+        Raises:
+            InvalidArgument: `source` is not a source, a point is not one of
+                the run, or `from_` is after `to`.
+        """
+        return b"".join(
+            write.data for write in self.writes(from_=from_, to=to, source=source)
+        )
+
+    def screen(
+        self,
+        *,
+        at: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        source: str = "console",
+    ) -> results.Screen:
+        """Return the screen a program drew on a source, as `machine output
+        <run> screen` shows it.
+
+        A program that draws a screen on a serial port, a game or an
+        editor, writes the codes of a terminal. The session feeds the bytes
+        of the source to a terminal emulator, from the source's first
+        stored byte and fresh at each of the run's screen resets, and the
+        screen it is left with is returned, a string for each row. The
+        terminal is the size the run's screen list gives the source, or 24
+        rows by 80 columns. `Screen.point` is where the screen was read,
+        and `Screen.last_update` where it last changed: fork at either.
+
+        The terminal reads every byte from the first. With `from_` a fresh
+        terminal is attached at that point and the bytes before it are
+        ignored: the screen of a program started there, such as a game
+        after the boot messages on the console.
+
+        Example:
+            >>> screen = run.output.screen(source="ttyS1", at="^start")
+            >>> print(screen)
+            >>> branch = run.fork(at=screen.last_update)
+            >>> game = run.output.screen(from_=started, at=died)
+
+        Args:
+            at (str or Point or Place or Checkpoint, optional): The point to
+                read the screen at, as `at` is for `fork`. None reads it at
+                the run's last entry.
+            from_ (str or Point or Place or Checkpoint, optional): The point
+                a fresh terminal is attached at. None reads from the first
+                byte.
+            source (str, optional): The source the program draws on, such
+                as `ttyS1`. Defaults to "console".
+
+        Returns:
+            Screen: The screen.
+
+        Raises:
+            InvalidArgument: `source` is not a source, a point is not one
+                of the run, or `from_` is after `at`.
+        """
+        printer = _args.source(source)
+        with self._run._client._connection() as client, _translated():
+            first, last = _branching.entry_range(
+                client,
+                self._run.id,
+                _point_text(client, self._run.id, "from_", from_),
+                _point_text(client, self._run.id, "at", at),
+            )
+            return results.screen(
+                next(
+                    _log_lines.output_screens(
+                        client,
+                        self._run.id,
+                        printer,
+                        first=first,
+                        last=last,
+                    )
+                )
+            )
+
+    def screens(
+        self,
+        *,
+        source: str = "console",
+        timeout: Optional[float] = None,
+    ) -> Generator[results.Screen, None, None]:
+        """Yield the screen a program draws on a source now, then each new
+        screen it draws, while another thread or program drives the run.
+
+        A screen is read when the program has stopped writing, so one half
+        drawn is not yielded, and one the same as the last is not yielded
+        again. Each screen's `point` is the entry it was read at, and its
+        `last_update` the entry it last changed at.
+
+        Example:
+            >>> for screen in run.output.screens(source="ttyS1", timeout=60):
+            ...     if "You die..." in screen:
+            ...         break
+
+        Args:
+            source (str, optional): The source the program draws on, such
+                as `ttyS1`. Defaults to "console".
+            timeout (float, optional): End the generator after this many
+                seconds, without raising; None goes on until the caller
+                leaves the loop.
+
+        Returns:
+            Iterator[Screen]: The screens, one at a time.
 
         Raises:
             InvalidArgument: `source` is not a source.
         """
-        return b"".join(write.data for write in self.writes(source=source))
+        printer = _args.source(source)
+        with self._run._client._connection() as client, _translated():
+            for found in _log_lines.output_screens(
+                client,
+                self._run.id,
+                printer,
+                follow=True,
+                timeout=timeout,
+            ):
+                yield results.screen(found)
 
     def entry(self, offset: int, *, source: str = "console") -> int:
         """Return the entry that printed one byte of the console, or of
@@ -7673,6 +7846,65 @@ class Axis:
         with self._run._client._connection() as client, _translated():
             shown = _axis.clear(client, self._run.id)
         return results.axis_defaults(_axis.as_json(shown))
+
+
+class Screens:
+    """The screens a run keeps, as `Run.screen`; not created directly.
+
+    A source's screen is the one a terminal shows after the bytes it stored,
+    from its first stored byte. `reset` starts a source's terminal fresh,
+    as `machine screen reset` does. `Output.screen` reads a screen.
+
+    Example:
+        >>> run.screen.reset(source="ttyS1", from_=started)
+        >>> print(run.output.screen(source="ttyS1"))
+    """
+
+    def __init__(self, run: Run) -> None:
+        self._run = run
+
+    def reset(
+        self,
+        *,
+        source: str,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+    ) -> int:
+        """Start the terminal of a source fresh at the run's next entry, as
+        `machine screen reset` does.
+
+        The fresh terminal is preloaded with what the source stored from
+        `from_` on: the point where the program drew its whole screen.
+        Without it the terminal starts empty. The run records the reset, so
+        a replay resets at the same point, and every screen read of the run
+        and its branches starts fresh there. Try a point first with
+        `output.screen(from_=...)`, which records nothing.
+
+        Args:
+            source (str): The source: a device such as `ttyS1`, a path, or
+                a pattern.
+            from_ (str or Point or Place or Checkpoint, optional): The point
+                the terminal is preloaded from. None preloads nothing.
+
+        Returns:
+            int: The entry the reset was recorded at.
+
+        Raises:
+            InvalidArgument: `source` names no source, or `from_` is not a
+                point of the run.
+            NotRunning: The run has no machine.
+        """
+        _args.source(source)
+        with self._run._client._connection() as client, _translated():
+            start = None
+            if from_ is not None:
+                first, _last = _branching.entry_range(
+                    client,
+                    self._run.id,
+                    _point_text(client, self._run.id, "from_", from_),
+                    None,
+                )
+                start = max(first - 1, 0)
+            return client.screen_reset(self._run.id, source, start)
 
 
 class Rng:
