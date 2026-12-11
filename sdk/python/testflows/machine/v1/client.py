@@ -181,6 +181,10 @@ class Client:
         #: told once, and again only when it changes. Both the record's and
         #: the session's as read again, which can differ while the record lags.
         self._closing_told: dict[str, set[str]] = {}
+        #: Each run's name by its id, kept across connections: a command
+        #: names the run in what it says, and a connection that does not
+        #: know the name asks the session's catalog for it.
+        self._names: dict[str, str] = {}
 
     @classmethod
     def _signed_in(
@@ -985,6 +989,7 @@ class Client:
             self._tell_closing()
         try:
             with self._service().client() as client:
+                client.names = self._names
                 yield client
         except Exception as err:
             if not self._local and _sessions.moved_away(err):

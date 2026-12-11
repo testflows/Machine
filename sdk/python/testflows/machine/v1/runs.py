@@ -248,6 +248,8 @@ class Run:
         self._client = client
         self._id = run_id
         self._name = name
+        if name:
+            client._names.setdefault(run_id, name)
         self.listing = listing
         self._keep = False
         self._delete_op_id: Optional[int] = None
