@@ -583,6 +583,28 @@ class Run:
             )
         return self
 
+    def publish(self) -> "Run":
+        """Publish a branch forked with `unpublished=True`, as `machine
+        publish` does.
+
+        The branch becomes one like any other: other sessions see it, it is
+        saved to shared storage, and it outlives the session. Its unpublished
+        ancestors are published first. A name already in use gets a number,
+        and `name` reads the one it was given.
+
+        Returns:
+            Run: This run.
+
+        Raises:
+            Conflict: Its machine is running; stop it first.
+            ApiError: It is already published, or the run it was forked from
+                is gone.
+        """
+        with self._client._connection() as client, _translated():
+            published = client.publish(self._id)
+        self._name = published.name or self._name
+        return self
+
     def delete(
         self,
         *,
@@ -763,6 +785,7 @@ class Run:
         depth: Optional[int] = None,
         lean: bool = False,
         start: bool = True,
+        unpublished: bool = False,
         side_dump: Optional[bool] = None,
         side_trace: Optional[bool] = None,
         mem_hash: Optional[bool] = None,
@@ -825,6 +848,11 @@ class Run:
                 so those runs become deletable. Defaults to False.
             start (bool, optional): Start a machine for it; False creates it
                 without one, for `start` later. Defaults to True.
+            unpublished (bool, optional): Keep the branch in this session
+                alone until `publish`: no other session sees it, nothing of it
+                is saved to shared storage, and it is lost when the session
+                ends. Forking and deleting it skip shared storage, which
+                makes both faster. Defaults to False.
             side_dump (bool, optional): Record a per-entry debug dump. What a
                 run records is fixed when it is created, so a branch is where
                 it changes; None records whatever this run records.
@@ -935,6 +963,7 @@ class Run:
                 depth=depth,
                 lean=lean,
                 no_start=not start,
+                unpublished=unpublished,
                 side_dump=side_dump,
                 side_trace=side_trace,
                 mem_hash=mem_hash,
