@@ -589,8 +589,9 @@ class Run:
 
         The branch becomes one like any other: other sessions see it, it is
         saved to shared storage, and it outlives the session. Its unpublished
-        ancestors are published first. A name already in use gets a number,
-        and `name` reads the one it was given.
+        ancestors are published first. A branch whose name is already in use
+        is given the next free branch name of its tree, and `name` reads the
+        one it was given.
 
         Returns:
             Run: This run.
