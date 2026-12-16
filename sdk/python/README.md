@@ -16,7 +16,7 @@ https://testflows.com/docs/machine/#python-sdk.
 
 * Linux x86_64 or arm64, or macOS on Apple Silicon
 * [Python 3] >= 3.11
-* [TestFlows Machine client], which installs the Python SDK Core
+* [TestFlows Machine client] 20261216-0108 or later, which installs the Python SDK Core
 
 ## Installation
 
@@ -82,6 +82,19 @@ created, so the session never outlives the program. You build a disk once and
 create as many runs from it as you like.
 
 More scripts are in [examples](https://github.com/testflows/Machine/tree/main/sdk/python/examples).
+
+## Unpublished branches
+
+Use `run.fork(at="^booted", unpublished=True)` or
+`run.go("^booted", unpublished=True)` to explore from a checkpoint named
+`booted`. A branch kept only in its session is lost when the session ends.
+
+Call `branch.publish()` to keep a branch and its unpublished ancestors.
+If the returned operation reports `state == "deferred"`, stop the running
+ancestors included in the publication and the branch, then call
+`operation.wait(timeout=60)` to check that shared storage has the data.
+For background publication, use `branch.publish(wait=False)` and poll
+`operation.done()`.
 
 ## Want to know more?
 

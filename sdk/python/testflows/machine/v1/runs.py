@@ -191,7 +191,11 @@ def _tree_names(client: _ipc.Client, run_id: str) -> dict[str, str]:
 
 
 class Publication:
-    """A publication owned by the session, including after a client disconnect."""
+    """Publication of a branch and its unpublished ancestors.
+
+    Not created directly. Returned by Run.publish(). The session owns
+    the operation, so a client disconnect leaves it running.
+    """
 
     def __init__(self, run: "Run", result: _ipc.Published):
         self.run = run
@@ -201,32 +205,41 @@ class Publication:
 
     @property
     def op_id(self) -> int:
+        """int: Operation ID, or zero for a legacy reply."""
         return self._result.op_id
 
     @property
     def committed(self) -> bool:
+        """bool: Whether the catalog contains the branch."""
         return self._result.state != "publishing"
 
     @property
     def name(self) -> Optional[str]:
+        """Optional[str]: The final name once the catalog accepts the branch."""
         return self._result.name or None
 
     @property
     def marks_held(self) -> tuple[str, ...]:
-        """Marks already held elsewhere in the tree."""
+        """tuple[str, ...]: Marks already held elsewhere in the tree."""
         return self._result.marks_held
 
     @property
     def durable_through(self) -> Optional[int]:
+        """Optional[int]: The last entry confirmed in shared storage."""
         return self._result.durable_through
 
     @property
     def state(self) -> str:
+        """str: The last observed publication state."""
         return self._result.state
 
     def done(self) -> bool:
-        """Refresh the status. Raise the service's reason on failure."""
-        if not self._result.pushed:
+        """Refresh the status. Raise the service's reason on failure.
+
+        Returns:
+            bool: True once the branch is durable.
+        """
+        if not self._result.pushed and self.op_id:
             with self.run._client._connection() as client, _translated():
                 self._result = client.publish(
                     self.run._id, status=True, op_id=self.op_id
@@ -236,7 +249,20 @@ class Publication:
         return self._result.pushed
 
     def wait(self, timeout: Optional[float] = None) -> "Publication":
-        """Wait for shared storage. Stopping the run can finish a deferred push."""
+        """Wait for shared storage. Stop the run first if the push is deferred.
+
+        Args:
+            timeout (float, optional): Seconds to wait. None waits without a deadline.
+
+        Returns:
+            Publication: This operation once durable.
+
+        Raises:
+            Timeout: The deadline expired. The publication continues.
+            Conflict: The session cannot report progress for this operation.
+        """
+        if not self.op_id and not self._result.pushed:
+            raise Conflict("This session cannot report publication progress.")
         end = None if timeout is None else time.monotonic() + timeout
         while not self.done():
             remain = 0.5 if end is None else end - time.monotonic()
@@ -644,14 +670,25 @@ class Run:
     ) -> "Publication":
         """Publish this branch and its unpublished ancestors.
 
-        With wait=False the returned operation can be polled. A committed
-        run is visible in the catalog. Only a durable result confirms the
-        shared copy. A timeout leaves the operation running.
+        A deferred push may require stopping the branch and its running
+        ancestors. Check the returned state before ending the session.
+
+        Args:
+            wait (bool, optional): Wait for durability or a deferred push.
+                False returns a handle as soon as publication starts.
+            timeout (float, optional): Seconds to wait for durability when
+                waiting with a deadline. A timeout leaves the operation running.
+
+        Returns:
+            Publication: The operation and its latest status.
         """
+        blocking = wait and timeout is None
         with self._client._connection() as client, _translated():
-            result = client.publish(self._id, wait=False)
+            result = client.publish(self._id, wait=blocking)
         operation = Publication(self, result)
-        return operation.wait(timeout=timeout) if wait else operation
+        if wait and not blocking:
+            return operation.wait(timeout=timeout)
+        return operation
 
     def delete(
         self,
@@ -1186,6 +1223,7 @@ class Run:
         *,
         from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
         name: Optional[str] = None,
+        unpublished: bool = False,
         rebase: bool = False,
         depth: Optional[int] = None,
         lean: bool = False,
@@ -1225,6 +1263,8 @@ class Run:
                 earlier point to replay the branch from, as for `fork`.
             name (str, optional): The branch's name; defaults to the entry
                 it lands on.
+            unpublished (bool, optional): Keep the branch in this session
+                until published. Defaults to False.
             rebase (bool, optional): Collapse the lineage into the branch
                 instead of sharing it. Defaults to False.
             depth (int, optional): With `rebase`, how many root-side
@@ -1274,6 +1314,7 @@ class Run:
                 at=self._point("point", point),
                 replay_from=self._point("from_", from_),
                 branch_name=name,
+                unpublished=unpublished,
                 rebase=rebase,
                 depth=depth,
                 lean=lean,
@@ -8463,7 +8504,10 @@ class Events:
             to (str or Point or Place or Checkpoint, optional): The point it
                 ends at. None ends at the end.
             most (int, optional): End after this many matches.
-            key, outcome, in_, source: As the call takes them.
+            key (str, optional): Match this event key.
+            outcome (Sequence[str], optional): Match any of these assertion outcomes.
+            in_ (str, optional): Restrict the search to a task.
+            source (str, optional): Restrict the search to an event source.
 
         Returns:
             tuple[Event, ...]: The matches, oldest first.

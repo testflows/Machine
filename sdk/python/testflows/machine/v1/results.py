@@ -788,18 +788,18 @@ class Screen(_Record):
 
     @property
     def point(self) -> str:
-        """The entry the screen was read at, as a point: `#35400`."""
+        """str: The point where the screen was read, such as `#35400`."""
         return f"#{self.entry_id}"
 
     @property
     def last_update(self) -> Optional[str]:
-        """The entry the screen last changed at, as a point: `#35351`. None
+        """Optional[str]: The last point where the screen changed, or None
         when nothing has changed it yet."""
         return f"#{self.last_update_entry_id}" if self.last_update_entry_id else None
 
     @property
     def text(self) -> str:
-        """The rows, a line each."""
+        """str: The screen rows, one per line."""
         return "\n".join(self.rows)
 
     def __str__(self) -> str:

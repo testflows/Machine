@@ -118,7 +118,14 @@ if _found not in CORE_API_VERSIONS:
         )
     )
 _revision = getattr(_loaded, "API_REVISION", 1)
-if _revision < CORE_API_REVISION:
+# Revision 8 shipped both before and after publication progress was added.
+if _revision < CORE_API_REVISION or (
+    _revision == 8
+    and not hasattr(
+        getattr(importlib.import_module(CORE_MODULE + ".ipc"), "Published", None),
+        "op_id",
+    )
+):
     raise ImportError(
         "The TestFlows Machine Python SDK Core is older than this SDK."
         f" Update it with the TestFlows Machine client {_INSTALLER}"
