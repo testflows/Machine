@@ -190,6 +190,62 @@ def _tree_names(client: _ipc.Client, run_id: str) -> dict[str, str]:
     return {b.run_id: b.name for b in client.branch_list(scope_run_id=run_id)}
 
 
+class Publication:
+    """A publication owned by the session, including after a client disconnect."""
+
+    def __init__(self, run: "Run", result: _ipc.Published):
+        self.run = run
+        self._result = result
+        if result.name:
+            run._name = run._client._names[run._id] = result.name
+
+    @property
+    def op_id(self) -> int:
+        return self._result.op_id
+
+    @property
+    def committed(self) -> bool:
+        return self._result.state != "publishing"
+
+    @property
+    def name(self) -> Optional[str]:
+        return self._result.name or None
+
+    @property
+    def marks_held(self) -> tuple[str, ...]:
+        """Marks already held elsewhere in the tree."""
+        return self._result.marks_held
+
+    @property
+    def durable_through(self) -> Optional[int]:
+        return self._result.durable_through
+
+    @property
+    def state(self) -> str:
+        return self._result.state
+
+    def done(self) -> bool:
+        """Refresh the status. Raise the service's reason on failure."""
+        if not self._result.pushed:
+            with self.run._client._connection() as client, _translated():
+                self._result = client.publish(
+                    self.run._id, status=True, op_id=self.op_id
+                )
+            if self.name:
+                self.run._name = self.run._client._names[self.run._id] = self.name
+        return self._result.pushed
+
+    def wait(self, timeout: Optional[float] = None) -> "Publication":
+        """Wait for shared storage. Stopping the run can finish a deferred push."""
+        end = None if timeout is None else time.monotonic() + timeout
+        while not self.done():
+            remain = 0.5 if end is None else end - time.monotonic()
+            if remain <= 0:
+                raise Timeout("publication is still " + self.state)
+            time.sleep(min(0.5, remain))
+        return self
+
+
 class Run:
     """One run: a machine executing a disk, and the log it records.
 
@@ -583,28 +639,19 @@ class Run:
             )
         return self
 
-    def publish(self) -> "Run":
-        """Publish a branch forked with `unpublished=True`, as `machine
-        publish` does.
+    def publish(
+        self, *, wait: bool = True, timeout: Optional[float] = None
+    ) -> "Publication":
+        """Publish this branch and its unpublished ancestors.
 
-        The branch becomes one like any other: other sessions see it, it is
-        saved to shared storage, and it outlives the session. Its unpublished
-        ancestors are published first. A branch whose name is already in use
-        is given the next free branch name of its tree, and `name` reads the
-        one it was given.
-
-        Returns:
-            Run: This run.
-
-        Raises:
-            Conflict: Its machine is running; stop it first.
-            ApiError: It is already published, or the run it was forked from
-                is gone.
+        With wait=False the returned operation can be polled. A committed
+        run is visible in the catalog. Only a durable result confirms the
+        shared copy. A timeout leaves the operation running.
         """
         with self._client._connection() as client, _translated():
-            published = client.publish(self._id)
-        self._name = published.name or self._name
-        return self
+            result = client.publish(self._id, wait=False)
+        operation = Publication(self, result)
+        return operation.wait(timeout=timeout) if wait else operation
 
     def delete(
         self,
