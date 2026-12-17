@@ -224,6 +224,11 @@ class Publication:
         return self._result.marks_held
 
     @property
+    def durable(self) -> bool:
+        """bool: Whether the last status confirmed the publication in shared storage."""
+        return self._result.pushed
+
+    @property
     def durable_through(self) -> Optional[int]:
         """Optional[int]: The last entry confirmed in shared storage."""
         return self._result.durable_through
@@ -670,25 +675,37 @@ class Run:
     ) -> "Publication":
         """Publish this branch and its unpublished ancestors.
 
-        A deferred push may require stopping the branch and its running
-        ancestors. Check the returned state before ending the session.
+        With wait=True, success means the publication is durable. For a
+        running branch, use wait=False to continue exploring and call
+        Publication.wait() before ending the session.
 
         Args:
-            wait (bool, optional): Wait for durability or a deferred push.
+            wait (bool, optional): Wait for durability. Defaults to True.
                 False returns a handle as soon as publication starts.
             timeout (float, optional): Seconds to wait for durability when
                 waiting with a deadline. A timeout leaves the operation running.
 
         Returns:
             Publication: The operation and its latest status.
+
+        Raises:
+            Conflict: The catalog accepted the publication but the session
+                needs a later sync or stop to finish a deferred push.
+            Timeout: The deadline expired. The operation continues.
         """
         blocking = wait and timeout is None
         with self._client._connection() as client, _translated():
             result = client.publish(self._id, wait=blocking)
         operation = Publication(self, result)
-        if wait and not blocking:
-            return operation.wait(timeout=timeout)
-        return operation
+        if not wait or operation.durable:
+            return operation
+        if blocking and (operation.state == "deferred" or not operation.op_id):
+            raise Conflict(
+                f"Published {operation.name or self._id} in the catalog, but its "
+                "data is not durable yet. Keep the session open. Sync or stop "
+                "the branch and its running ancestors before ending the session."
+            )
+        return operation.wait(timeout=timeout)
 
     def delete(
         self,
