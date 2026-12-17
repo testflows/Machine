@@ -89,12 +89,12 @@ Use `run.fork(at="^booted", unpublished=True)` or
 `run.go("^booted", unpublished=True)` to explore from a checkpoint named
 `booted`. A branch kept only in its session is lost when the session ends.
 
-Call `branch.publish()` to keep a branch and its unpublished ancestors.
-If the returned operation reports `state == "deferred"`, stop the running
-ancestors included in the publication and the branch, then call
-`operation.wait(timeout=60)` to check that shared storage has the data.
-For background publication, use `branch.publish(wait=False)` and poll
-`operation.done()`.
+Call `branch.publish()` to keep a branch and its unpublished ancestors. It
+returns once shared storage has the data, also for a running branch. If the
+push is deferred, it raises `Conflict`: stop the branch and its running
+ancestors, then call `branch.publish()` again. To go on exploring while it
+publishes, use `branch.publish(wait=False)` and call `operation.wait()`
+before the session ends.
 
 ## Want to know more?
 
