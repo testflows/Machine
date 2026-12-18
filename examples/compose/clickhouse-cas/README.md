@@ -1,7 +1,8 @@
 # clickhouse-cas
 
 Three ClickHouse® servers sharing a content-addressed (CAS) disk on RustFS, in
-a machine, left up to work with by hand. CAS is a disk with
+a machine. The servers keep running after they start, so you can connect to
+them and run your own queries. CAS is a disk with
 `metadata_type cas` in Altinity's Antalya builds: a part's data is stored once
 as a blob named by its content, and every replica's part refers to the same
 blob, so three replicas store one copy and identical data is stored once.

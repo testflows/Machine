@@ -13,8 +13,8 @@
 # limitations under the License.
 
 # RustFS as `minio`, ZooKeeper, Keeper and three ClickHouse servers with a
-# CAS disk, started and left up. scripts/basics.sh, run with `machine put`
-# and `machine exec`, walks through CAS.
+# CAS disk. The servers keep running after they start. scripts/basics.sh,
+# run with `machine put` and `machine exec`, walks through CAS.
 #
 # Every service stays up: the machine runs compose with
 # --abort-on-container-exit, so one that exits stops all of them. That is why
