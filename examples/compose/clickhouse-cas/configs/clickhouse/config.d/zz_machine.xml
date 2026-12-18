@@ -1,0 +1,45 @@
+<!--
+  Copyright 2026 Katteli Inc.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<clickhouse>
+    <!-- Only for the machine. Its kernel has no IPv6, and the default
+         background pools (some of 512 threads) hang startup in a small VM
+         without an error. Values from Machine's examples/compose/clickhouse. -->
+    <listen_host replace="replace">0.0.0.0</listen_host>
+    <listen_try>1</listen_try>
+
+    <max_thread_pool_free_size>4</max_thread_pool_free_size>
+    <background_pool_size>13</background_pool_size>
+    <background_move_pool_size>2</background_move_pool_size>
+    <background_fetches_pool_size>2</background_fetches_pool_size>
+    <background_common_pool_size>4</background_common_pool_size>
+    <background_schedule_pool_size>4</background_schedule_pool_size>
+    <background_message_broker_schedule_pool_size>4</background_message_broker_schedule_pool_size>
+    <background_distributed_schedule_pool_size>4</background_distributed_schedule_pool_size>
+    <background_buffer_flush_schedule_pool_size>4</background_buffer_flush_schedule_pool_size>
+
+    <!-- s3_cache.xml asks for 10Gi; the server refuses a cache larger than
+         the disk under it, and the machine's disk is 6GB. -->
+    <filesystem_caches>
+        <cache_for_s3>
+            <max_size>1Gi</max_size>
+        </cache_for_s3>
+    </filesystem_caches>
+
+    <mark_cache_size>16777216</mark_cache_size>
+    <uncompressed_cache_size>0</uncompressed_cache_size>
+    <mlock_executable>false</mlock_executable>
+    <send_crash_reports><enabled>false</enabled></send_crash_reports>
+</clickhouse>

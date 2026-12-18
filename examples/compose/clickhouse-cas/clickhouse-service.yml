@@ -1,0 +1,52 @@
+# Copyright 2026 Katteli Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+services:
+  clickhouse:
+    # Altinity Antalya build: has the CAS disk (metadata_type cas).
+    image: altinity/clickhouse-server:26.8.39.20001.altinityantalya-alpine
+    init: true
+    # The data directory is the clickhouse user's; the server refuses root.
+    user: clickhouse
+    environment:
+      # ZooKeeper; keeper1 for Keeper.
+      - COORDINATOR_HOST_1=zookeeper1
+      - CAS_ACCESS_KEY_ID=${MINIO_ROOT_USER:-admin}
+      - CAS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD:-password}
+    entrypoint:
+      - /usr/bin/clickhouse
+      - server
+      - --config-file=/etc/clickhouse-server/config.xml
+    volumes:
+      - ./configs/clickhouse/users.xml:/etc/clickhouse-server/users.xml:ro
+      - ./configs/clickhouse/config.d/logs.xml:/etc/clickhouse-server/config.d/logs.xml:ro
+      - ./configs/clickhouse/config.d/ports.xml:/etc/clickhouse-server/config.d/ports.xml:ro
+      - ./configs/clickhouse/config.d/remote.xml:/etc/clickhouse-server/config.d/remote.xml:ro
+      - ./configs/clickhouse/config.d/storage.xml:/etc/clickhouse-server/config.d/storage.xml:ro
+      - ./configs/clickhouse/config.d/s3_cache.xml:/etc/clickhouse-server/config.d/s3_cache.xml:ro
+      - ./configs/clickhouse/config.d/zz_cas_s3_cache.xml:/etc/clickhouse-server/config.d/zz_cas_s3_cache.xml:ro
+      - ./configs/clickhouse/config.d/zz_machine.xml:/etc/clickhouse-server/config.d/zz_machine.xml:ro
+      - ./configs/clickhouse/config.d/common.xml:/etc/clickhouse-server/config.d/common.xml:ro
+      - ./configs/clickhouse/config.d/zookeeper.xml:/etc/clickhouse-server/config.d/zookeeper.xml:ro
+      - ./configs/clickhouse/config.xml:/etc/clickhouse-server/config.xml:ro
+      - ./configs/clickhouse/ssl/dhparam.pem:/etc/clickhouse-server/dhparam.pem:ro
+      - ./configs/clickhouse/ssl/server.crt:/etc/clickhouse-server/server.crt:ro
+      - ./configs/clickhouse/ssl/server.key:/etc/clickhouse-server/server.key:ro
+    healthcheck:
+      # Tens of seconds of machine time before it accepts connections.
+      test: ["CMD", "clickhouse", "client", "-q", "SELECT 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 150
+      start_period: 5s

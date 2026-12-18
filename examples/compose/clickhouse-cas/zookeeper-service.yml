@@ -1,0 +1,30 @@
+# Copyright 2026 Katteli Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+services:
+  zookeeper-alone:
+    image: zookeeper:3.8.4
+    hostname: zookeeper1
+    init: true
+    environment:
+      ZOO_TICK_TIME: 500
+      ZOO_MY_ID: 0
+      ZOO_SERVERS: server.0=localhost:2888:3888;2181
+      ZOO_4LW_COMMANDS_WHITELIST: "*"
+    healthcheck:
+      test: echo stat | nc localhost 2181
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 5s
