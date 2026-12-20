@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import threading
 from pathlib import Path
 from typing import Any, Callable, Generator, Optional
 
@@ -31,6 +32,8 @@ from .errors import NotFound, ServiceUnavailable, _translated
 #: Where the SDK says what a call waits on, such as a session moving to
 #: another host. At INFO: the call goes on by itself.
 _log = logging.getLogger("testflows.machine")
+#: The most connections a service keeps between calls.
+_IDLE_KEPT = 4
 
 
 class _Service:
@@ -57,29 +60,69 @@ class _Service:
         #: Follows the session when it moved, `sessions migrate`, and gives the
         #: socket of where it went: a call that meets the move goes on there.
         self.follow = follow
+        #: Connections a call finished with, kept for the next: a new one
+        #: costs a round trip before its first request reaches the service.
+        self._idle: list[ipc.Client] = []
+        self._idle_lock = threading.Lock()
 
     @contextlib.contextmanager
     def client(self) -> Generator[ipc.Client, None, None]:
-        """A connection to the service, closed on exit, with engine errors
-        translated to the SDK's."""
+        """A connection to the service, with engine errors translated to the
+        SDK's. A connection a call finished with is used again when it can
+        carry another command; a call that raised closes its own."""
         with _translated():
             if self.socket is None and not ipc.Client.is_available():
                 raise ServiceUnavailable(f"The {self.label} is not running.")
             if self.renew is not None:
                 self.renew()
-            client = ipc.Client(
-                socket_path=self.socket, follow=self.follow, notice=_log.info
-            )
-            try:
-                client.connect()
-            except OSError as exc:
-                raise ServiceUnavailable(
-                    f"Could not reach the {self.label}: {exc}"
-                ) from None
+            client = self._kept() or self._opened()
             try:
                 yield client
-            finally:
+            except BaseException:
                 client.close()
+                raise
+            self._keep(client)
+
+    def _opened(self) -> ipc.Client:
+        """A new connection to the service."""
+        client = ipc.Client(
+            socket_path=self.socket, follow=self.follow, notice=_log.info
+        )
+        try:
+            client.connect()
+        except OSError as exc:
+            raise ServiceUnavailable(
+                f"Could not reach the {self.label}: {exc}"
+            ) from None
+        return client
+
+    def _kept(self) -> Optional[ipc.Client]:
+        """A kept connection that can carry another command, or None. One
+        that cannot is closed."""
+        while True:
+            with self._idle_lock:
+                if not self._idle:
+                    return None
+                client = self._idle.pop()
+            if client.ready_again():
+                return client
+            client.close()
+
+    def close(self) -> None:
+        """Close the connections kept between calls."""
+        with self._idle_lock:
+            idle, self._idle = self._idle, []
+        for client in idle:
+            client.close()
+
+    def _keep(self, client: ipc.Client) -> None:
+        """Keep a connection for the next call, or close it when as many as
+        _IDLE_KEPT are kept."""
+        with self._idle_lock:
+            if len(self._idle) < _IDLE_KEPT:
+                self._idle.append(client)
+                return
+        client.close()
 
     def disk(self, disk: str) -> "machines.DiskRef":
         """What the service takes for `disk`, and what the catalog says about

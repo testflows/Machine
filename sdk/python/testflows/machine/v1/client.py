@@ -935,16 +935,22 @@ class Client:
         """`old_id` moved to `session`: every Session object of `old_id` names it
         now, and the client uses it in its place when it was current."""
         self._moved_ids[old_id] = session.id
-        self._services.pop(old_id, None)
+        self._drop_service(old_id)
         if self._session is not None and self._session.id == session.id:
             self._use(session)
 
     def _forget(self, session_id: str) -> None:
         """Drop `session_id` as current, when it is: it was deleted."""
-        self._services.pop(session_id, None)
+        self._drop_service(session_id)
         if self._session is not None and self._session.id == session_id:
             self._session_ref = None
             self._session = None
+
+    def _drop_service(self, session_id: str) -> None:
+        """Forget `session_id`'s service and close the connections it kept."""
+        service = self._services.pop(session_id, None)
+        if service is not None:
+            service.close()
 
     def _account(self) -> tuple[api.client.Client, dict[str, Any]]:
         """The account's service and the login to it, signed in once."""
