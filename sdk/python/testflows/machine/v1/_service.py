@@ -64,6 +64,8 @@ class _Service:
         #: costs a round trip before its first request reaches the service.
         self._idle: list[ipc.Client] = []
         self._idle_lock = threading.Lock()
+        #: Set by `close`: a call still running then keeps nothing after it.
+        self._closed = False
 
     @contextlib.contextmanager
     def client(self) -> Generator[ipc.Client, None, None]:
@@ -112,14 +114,16 @@ class _Service:
         """Close the connections kept between calls."""
         with self._idle_lock:
             idle, self._idle = self._idle, []
+            self._closed = True
         for client in idle:
             client.close()
 
     def _keep(self, client: ipc.Client) -> None:
         """Keep a connection for the next call, or close it when as many as
-        _IDLE_KEPT are kept."""
+        _IDLE_KEPT are kept or the service was closed, as a session that
+        moved is."""
         with self._idle_lock:
-            if len(self._idle) < _IDLE_KEPT:
+            if not self._closed and len(self._idle) < _IDLE_KEPT:
                 self._idle.append(client)
                 return
         client.close()
