@@ -96,6 +96,22 @@ ancestors, then call `branch.publish()` again. To go on exploring while it
 publishes, use `branch.publish(wait=False)` and call `operation.wait()`
 before the session ends.
 
+## Calls as one request
+
+Each call waits a round trip to the session. Use `client.together` to send
+a short run and the rewind after it as one request:
+
+```python
+ran, rewound = client.together(
+    lambda: run.run(within="20ms"),
+    lambda: run.rewind("^booted"),
+)
+```
+
+Each call waits for the one before it to finish. Calls that cannot go as one
+request run one after another, with the same result. Make every call with
+the client that `together` is called on.
+
 ## Want to know more?
 
 Find more information about [TestFlows Machine] at https://testflows.com/machine.
