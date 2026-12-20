@@ -61,6 +61,11 @@ from .sessions import Session, SessionClosing, Sessions
 #: machine.
 _LOCAL_ENV = "TESTFLOWS_MACHINE_LOCAL"
 
+#: The `together` running on this thread, `active`: the client it was called
+#: on and the connection its calls share. For every client of the thread, so
+#: a call of another one is refused.
+_together = threading.local()
+
 #: The values `create` accepts for its enumerated options.
 _MEM_TYPES = ("auto", "hugepages")
 _MEM_MODES = ("auto", "map", "lazy")
@@ -177,8 +182,6 @@ class Client:
         self._api_url = api_url
         self._api: Optional[tuple[api.client.Client, dict[str, Any]]] = None
         self._services: dict[str, _service._Service] = {}
-        #: The connection `together`'s calls share, for the thread running it.
-        self._together = threading.local()
         self._on_session_closing = on_session_closing
         #: The deadlines each session's notice was told for, so a notice is
         #: told once, and again only when it changes. Both the record's and
@@ -262,14 +265,14 @@ class Client:
             Error: The first call that raised. The calls after it are not
                 made.
         """
-        if getattr(self._together, "connection", None) is not None:
+        if getattr(_together, "active", (None, None))[0] is not None:
             return [call() for call in calls]
         with self._connection() as connection:
-            self._together.connection = connection
+            _together.active = (self, connection)
             try:
                 return connection.together(*calls, held=True, failures=(Error,))
             finally:
-                self._together.connection = None
+                _together.active = (None, None)
 
     @property
     def storage(self) -> "Storage":
@@ -1031,8 +1034,15 @@ class Client:
         A session's maintenance notice is told first, so a callback that
         migrates sends the call to the new session.
 
-        Inside `together` it is the one connection the calls share."""
-        shared = getattr(self._together, "connection", None)
+        Inside `together` it is the one connection the calls share. A call
+        of another client there is refused before it sends anything: run at
+        once, it would run again when the calls go one by one."""
+        owner, shared = getattr(_together, "active", (None, None))
+        if owner is not None and owner is not self:
+            raise InvalidArgument(
+                "A call inside together uses another client."
+                " Make every call with the client together is called on."
+            )
         if shared is not None:
             yield shared
             return
