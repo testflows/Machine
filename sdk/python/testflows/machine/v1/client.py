@@ -27,6 +27,7 @@ import dataclasses
 from datetime import datetime, timezone
 import time
 import os
+import threading
 from pathlib import Path
 from typing import Any, Callable, Generator, Literal, Optional, Sequence, overload
 
@@ -50,7 +51,7 @@ from . import _service
 from . import _warn
 from . import _when
 from . import results
-from .errors import ApiError, InvalidArgument, ServiceUnavailable, _translated
+from .errors import ApiError, Error, InvalidArgument, ServiceUnavailable, _translated
 from .disks import Disk, Disks
 from .ping import Ping, _public
 from .runs import Run
@@ -176,6 +177,8 @@ class Client:
         self._api_url = api_url
         self._api: Optional[tuple[api.client.Client, dict[str, Any]]] = None
         self._services: dict[str, _service._Service] = {}
+        #: The connection `together`'s calls share, for the thread running it.
+        self._together = threading.local()
         self._on_session_closing = on_session_closing
         #: The deadlines each session's notice was told for, so a notice is
         #: told once, and again only when it changes. Both the record's and
@@ -231,6 +234,42 @@ class Client:
             NotSignedIn: There are no credentials.
         """
         return Disks(*self._account())
+
+    def together(self, *calls: Callable[[], Any]) -> list[Any]:
+        """Run calls in order as one request, and return what each returned.
+
+        Each call is a function of no arguments, such as
+        `lambda: run.rewind("^ready")`. Calls made one after another wait a
+        round trip each. When each call is a rewind or a run bounded from
+        now, the calls go to the session as one request, and each waits for
+        the one before it to finish. Any other calls run one after another.
+        Either way the result is the same, and a call after one that raised
+        is not made.
+
+        Example:
+            rewound, ran = client.together(
+                lambda: run.rewind("^ready"),
+                lambda: run.run(within="20ms"),
+            )
+
+        Args:
+            *calls: The calls, made in order.
+
+        Returns:
+            list[Any]: What each call returned, in order.
+
+        Raises:
+            Error: The first call that raised. The calls after it are not
+                made.
+        """
+        if getattr(self._together, "connection", None) is not None:
+            return [call() for call in calls]
+        with self._connection() as connection:
+            self._together.connection = connection
+            try:
+                return connection.together(*calls, held=True, failures=(Error,))
+            finally:
+                self._together.connection = None
 
     @property
     def storage(self) -> "Storage":
@@ -990,7 +1029,13 @@ class Client:
         failed call is raised as it failed, since it may have done its work.
 
         A session's maintenance notice is told first, so a callback that
-        migrates sends the call to the new session."""
+        migrates sends the call to the new session.
+
+        Inside `together` it is the one connection the calls share."""
+        shared = getattr(self._together, "connection", None)
+        if shared is not None:
+            yield shared
+            return
         if not self._local:
             self._tell_closing()
         try:
