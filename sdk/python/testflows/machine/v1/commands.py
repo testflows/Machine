@@ -116,6 +116,8 @@ class Commands:
             ServiceUnavailable: The session cannot be reached.
         """
         run = self._run
+        if not self._commands:
+            return results.Executed(steps=())
         calls = [
             _call(run, command.name, command.args, dict(command.options))
             for command in self._commands
