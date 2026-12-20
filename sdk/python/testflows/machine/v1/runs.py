@@ -95,6 +95,7 @@ from testflows.machine._core import wait as _wait
 
 from . import _args
 from . import _when
+from . import commands as _commands
 from . import results
 from .errors import (
     ApiError,
@@ -1436,6 +1437,27 @@ class Run:
                 timeout_s=timeout,
             ),
         )
+
+    def commands(self) -> "_commands.Commands":
+        """Build commands of this run to execute in order as one request.
+
+        Each command waits a round trip to the session when it is called on
+        its own. Built here and executed together, a rewind, input and a run
+        bounded from now are one request, and each runs only once the one
+        before it succeeded. A failure stops the sequence and leaves the
+        machine where it is, so the run's result can be read.
+
+        Example:
+            trial = run.commands().rewind("^ready").run(within="20ms")
+            rewound, ran = trial.execute()
+            if not ran.ran or ran.error is not None:
+                print(ran.error)
+
+        Returns:
+            Commands: No commands yet: add them with `rewind`, `send` and
+                `run`, then call `execute`.
+        """
+        return _commands.Commands(self)
 
     def rewind(
         self, to: "str | results.Point | results.Place | results.Checkpoint"

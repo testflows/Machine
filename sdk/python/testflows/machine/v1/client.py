@@ -61,10 +61,9 @@ from .sessions import Session, SessionClosing, Sessions
 #: machine.
 _LOCAL_ENV = "TESTFLOWS_MACHINE_LOCAL"
 
-#: The `together` running on this thread, `active`: the client it was called
-#: on and the connection its calls share. For every client of the thread, so
-#: a call of another one is refused.
-_together = threading.local()
+#: The commands executing on this thread, `active`: the client of their run
+#: and the connection they share, `Client._execute`.
+_executing = threading.local()
 
 #: The values `create` accepts for its enumerated options.
 _MEM_TYPES = ("auto", "hugepages")
@@ -238,41 +237,20 @@ class Client:
         """
         return Disks(*self._account())
 
-    def together(self, *calls: Callable[[], Any]) -> list[Any]:
-        """Run calls in order as one request, and return what each returned.
-
-        Each call is a function of no arguments, such as
-        `lambda: run.rewind("^ready")`. Calls made one after another wait a
-        round trip each. When each call is a rewind or a run bounded from
-        now, the calls go to the session as one request, and each waits for
-        the one before it to finish. Any other calls run one after another.
-        Either way the result is the same, and a call after one that raised
-        is not made.
-
-        Example:
-            rewound, ran = client.together(
-                lambda: run.rewind("^ready"),
-                lambda: run.run(within="20ms"),
-            )
-
-        Args:
-            *calls: The calls, made in order.
-
-        Returns:
-            list[Any]: What each call returned, in order.
-
-        Raises:
-            Error: The first call that raised. The calls after it are not
-                made.
-        """
-        if getattr(_together, "active", (None, None))[0] is not None:
-            return [call() for call in calls]
+    def _execute(self, calls: list[Callable[[], Any]]) -> list[Any]:
+        """The calls of `Commands.execute`, each a method of one of this
+        client's runs, in order on one connection: as one request when they
+        can be, and what each returned or the Error it raised. The engine
+        builds each call's request before it sends any, so an argument a
+        call refuses is raised before anything ran."""
         with self._connection() as connection:
-            _together.active = (self, connection)
+            _executing.active = (self, connection)
             try:
-                return connection.together(*calls, held=True, failures=(Error,))
+                return connection.together(
+                    *calls, raising=False, held=True, failures=(Error,)
+                )
             finally:
-                _together.active = (None, None)
+                _executing.active = (None, None)
 
     @property
     def storage(self) -> "Storage":
@@ -1034,16 +1012,9 @@ class Client:
         A session's maintenance notice is told first, so a callback that
         migrates sends the call to the new session.
 
-        Inside `together` it is the one connection the calls share. A call
-        of another client there is refused before it sends anything: run at
-        once, it would run again when the calls go one by one."""
-        owner, shared = getattr(_together, "active", (None, None))
-        if owner is not None and owner is not self:
-            raise InvalidArgument(
-                "A call inside together uses another client."
-                " Make every call with the client together is called on."
-            )
-        if shared is not None:
+        While `_execute` runs commands it is the one connection they share."""
+        owner, shared = getattr(_executing, "active", (None, None))
+        if owner is self and shared is not None:
             yield shared
             return
         if not self._local:

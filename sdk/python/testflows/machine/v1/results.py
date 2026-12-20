@@ -18,7 +18,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 from dataclasses import dataclass, field
-from typing import Any, Optional, overload
+from typing import Any, Iterator, Optional, overload
 
 from testflows.machine._core import fs as _fs
 from testflows.machine._core import branches as _branches
@@ -254,6 +254,85 @@ class RunResult(_Record):
     clauses: tuple[Clause, ...] = ()
     hits: tuple["Breakpoint", ...] = ()
     printed: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Step(_Record):
+    """What one command of `Commands.execute` did.
+
+    Attributes:
+        command (str): The command: `rewind`, `send` or `run`.
+        ran (bool): Whether the command ran. False for each command after
+            one that failed.
+        result (Any): What the command returned, as its method of `Run`
+            returns it: `Rewound`, `Sent` or `RunResult`. None when it
+            failed or did not run.
+        error (Optional[Exception]): Why the command failed, as its method
+            of `Run` raises it. None when it succeeded or did not run.
+    """
+
+    command: str
+    ran: bool
+    result: Any = None
+    error: Optional[Exception] = None
+
+    def as_json(self) -> dict[str, Any]:
+        """The fields as a JSON-serializable dict.
+
+        Returns:
+            dict[str, Any]: One key per attribute; `error` is its message.
+        """
+        result = self.result.as_json() if isinstance(self.result, _Record) else None
+        return {
+            "command": self.command,
+            "ran": self.ran,
+            "result": result,
+            "error": None if self.error is None else str(self.error),
+        }
+
+
+@dataclass(frozen=True)
+class Executed(_Record):
+    """What `Commands.execute` did: one step for each command, in order.
+    Unpack it to take the steps: `rewound, ran = executed`.
+
+    Attributes:
+        steps (tuple[Step, ...]): Each command's step, in order.
+    """
+
+    steps: tuple[Step, ...]
+
+    @property
+    def ok(self) -> bool:
+        """bool: Whether every command ran and succeeded."""
+        return all(step.ran and step.error is None for step in self.steps)
+
+    @property
+    def error(self) -> Optional[Exception]:
+        """Optional[Exception]: The error of the command that failed, or
+        None when none did."""
+        return next((s.error for s in self.steps if s.error is not None), None)
+
+    def __iter__(self) -> Iterator[Step]:
+        return iter(self.steps)
+
+    def __len__(self) -> int:
+        return len(self.steps)
+
+    def __getitem__(self, index: int) -> Step:
+        return self.steps[index]
+
+    def as_json(self) -> dict[str, Any]:
+        """The fields as a JSON-serializable dict.
+
+        Returns:
+            dict[str, Any]: `ok`, `error` and each step's `as_json`.
+        """
+        return {
+            "ok": self.ok,
+            "error": None if self.error is None else str(self.error),
+            "steps": [step.as_json() for step in self.steps],
+        }
 
 
 @dataclass(frozen=True)

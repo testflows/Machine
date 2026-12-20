@@ -96,21 +96,27 @@ ancestors, then call `branch.publish()` again. To go on exploring while it
 publishes, use `branch.publish(wait=False)` and call `operation.wait()`
 before the session ends.
 
-## Calls as one request
+## Commands as one request
 
-Each call waits a round trip to the session. Use `client.together` to send
-a short run and the rewind after it as one request:
+Each call waits a round trip to the session. Use `run.commands()` to build a
+rewind, input and a run, and `execute()` to send them as one request:
 
 ```python
-ran, rewound = client.together(
-    lambda: run.run(within="20ms"),
-    lambda: run.rewind("^booted"),
-)
+trial = run.commands().rewind("^booted").send("attack").run(within="20ms")
+for _ in range(100):
+    done = trial.execute()
+    rewound, sent, ran = done
+    if not done.ok:
+        print(done.error)
+        break
 ```
 
-Each call waits for the one before it to finish. Calls that cannot go as one
-request run one after another, with the same result. Make every call with
-the client that `together` is called on.
+Building the commands does nothing, so one sequence can be executed many
+times. Each command runs only once the one before it succeeded. A command
+that fails stops the sequence and leaves the machine where it is, so the run
+that failed can be inspected. `execute` returns each command's step, with
+its `result` or its `error`. Commands that cannot go as one request run one
+after another, with the same result.
 
 ## Want to know more?
 

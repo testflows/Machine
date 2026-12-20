@@ -39,6 +39,7 @@ the API and change without notice.
 from . import _requires  # noqa: F401  first: refuses to import without the core
 from . import login
 from .client import Client, Delete, Marks, Offload, Preload, Runs, Storage
+from .commands import Commands
 from .errors import (
     AlreadyExists,
     ApiError,
@@ -122,6 +123,8 @@ from .results import (
     EventSource,
     RunInfo,
     RunResult,
+    Step,
+    Executed,
     Sent,
     Stepped,
     Called,
@@ -183,6 +186,9 @@ __all__ = [
     "Cleanup",
     "Client",
     "Clock",
+    "Commands",
+    "Executed",
+    "Step",
     "ClockContainer",
     "ClockInfo",
     "ClockRefused",
