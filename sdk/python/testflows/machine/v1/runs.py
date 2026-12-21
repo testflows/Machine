@@ -2186,6 +2186,21 @@ class Run:
         """
         with self._client._connection() as client, _translated():
             made = _branching.checkpoint(client, self._id, name or "")
+            if made.date is not None and made.vtime is not None:
+                # The row the catalog recorded, carried on the reply: the
+                # listing would answer the same, a round trip later.
+                assert made.entry_id is not None and made.vtime_offset is not None
+                return results.Checkpoint(
+                    name=made.name,
+                    place=results.Place(
+                        self._id,
+                        made.entry_id,
+                        results.Point(made.vtime),
+                        made.vtime_offset,
+                    ),
+                    date=made.date,
+                    durable=bool(made.durable),
+                )
             listed = _branching.lineage_checkpoints(client, self._id)
         for cp in listed:
             if cp.entry_id == made.entry_id and cp.name == made.name:
