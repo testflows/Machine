@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import builtins
 import dataclasses
-import inspect
 import io
 import itertools
 import os
@@ -1055,8 +1054,43 @@ class Run:
             ApiError: The branch failed to start; the message says why. The
                 branch stays, and `start` gives it its first life later.
         """
-        options = {k: v for k, v in locals().items() if k != "self"}
-        return self._branch(_branching.fork, self._fork_request(options))
+        return self._branch(
+            _branching.fork,
+            self._fork_request(
+                at=at,
+                from_=from_,
+                name=name,
+                rebase=rebase,
+                depth=depth,
+                lean=lean,
+                start=start,
+                unpublished=unpublished,
+                side_dump=side_dump,
+                side_trace=side_trace,
+                mem_hash=mem_hash,
+                disk_hash=disk_hash,
+                repeatable=repeatable,
+                limit_margin=limit_margin,
+                timer_slack=timer_slack,
+                instr_margin=instr_margin,
+                dispatch_bound=dispatch_bound,
+                fast_backstop=fast_backstop,
+                irq_wait=irq_wait,
+                rng_seed=rng_seed,
+                decisions=decisions,
+                events=events,
+                daemon=daemon,
+                single_step=single_step,
+                limit=limit,
+                backstop_limit=backstop_limit,
+                keep_output=keep_output,
+                drop_output=drop_output,
+                screen=screen,
+                pin_cpu=pin_cpu,
+                wait=wait,
+                timeout=timeout,
+            ),
+        )
 
     def forks(self, count: int, **options: Any) -> builtins.list["Run"]:
         """Fork `count` branches at one point, as `machine fork --count`
@@ -1083,53 +1117,80 @@ class Run:
             TypeError: An option `fork` does not take.
             Error: The first fork that failed; the branches before it stay.
         """
-        bound = inspect.signature(Run.fork).bind(self, **options)
-        bound.apply_defaults()
-        arguments = {k: v for k, v in bound.arguments.items() if k != "self"}
-        request = self._fork_request(arguments)
+        request = self._fork_request(**options)
         with self._client._connection() as client, _translated():
             made = _branching.forks(client, request, count)
         return [Run(self._client, one.run_id, one.name) for one in made]
 
-    def _fork_request(self, o: dict[str, Any]) -> _branching.BranchRequest:
-        """The request `fork` sends for its options, by name: one place for
-        `fork` and `forks`."""
+    def _fork_request(
+        self,
+        *,
+        at: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        from_: "str | results.Point | results.Place | results.Checkpoint | None" = None,
+        name: Optional[str] = None,
+        rebase: bool = False,
+        depth: Optional[int] = None,
+        lean: bool = False,
+        start: bool = True,
+        unpublished: bool = False,
+        side_dump: Optional[bool] = None,
+        side_trace: Optional[bool] = None,
+        mem_hash: Optional[bool] = None,
+        disk_hash: Optional[bool] = None,
+        repeatable: Optional[bool] = None,
+        limit_margin: Optional[int] = None,
+        timer_slack: Optional[str] = None,
+        instr_margin: Optional[int] = None,
+        dispatch_bound: Optional[str] = None,
+        fast_backstop: Optional[int] = None,
+        irq_wait: Optional[int] = None,
+        rng_seed: Optional[int] = None,
+        decisions: Optional[bool] = None,
+        events: Optional[bool] = None,
+        daemon: Optional[bool] = None,
+        single_step: Optional[bool] = None,
+        limit: Optional[int] = None,
+        backstop_limit: Optional[int] = None,
+        keep_output: "Sequence[str] | str | None" = None,
+        drop_output: "Sequence[str] | str | None" = None,
+        screen: "Sequence[str] | str | None" = None,
+        pin_cpu: Optional[int] = None,
+        wait: bool = True,
+        timeout: Optional[float] = None,
+    ) -> _branching.BranchRequest:
+        """The request `fork` sends for its options: one place for `fork` and
+        `forks`, which takes the same options by name."""
         return _branching.BranchRequest(
             run_id=self._id,
             run_name=self._name,
-            at=self._point("at", o["at"]),
-            replay_from=self._point("from_", o["from_"]),
-            branch_name=o["name"],
-            rebase=o["rebase"],
-            depth=o["depth"],
-            lean=o["lean"],
-            no_start=not o["start"],
-            unpublished=o["unpublished"],
-            side_dump=o["side_dump"],
-            side_trace=o["side_trace"],
-            mem_hash=o["mem_hash"],
-            disk_hash=o["disk_hash"],
+            at=self._point("at", at),
+            replay_from=self._point("from_", from_),
+            branch_name=name,
+            rebase=rebase,
+            depth=depth,
+            lean=lean,
+            no_start=not start,
+            unpublished=unpublished,
+            side_dump=side_dump,
+            side_trace=side_trace,
+            mem_hash=mem_hash,
+            disk_hash=disk_hash,
             options=_run_options_of(
-                o["daemon"],
-                o["single_step"],
-                o["limit"],
-                o["backstop_limit"],
-                o["repeatable"],
-                o["limit_margin"],
-                o["timer_slack"],
-                _stops_of(
-                    o["instr_margin"],
-                    o["dispatch_bound"],
-                    o["fast_backstop"],
-                    o["irq_wait"],
-                ),
+                daemon,
+                single_step,
+                limit,
+                backstop_limit,
+                repeatable,
+                limit_margin,
+                timer_slack,
+                _stops_of(instr_margin, dispatch_bound, fast_backstop, irq_wait),
             ),
-            output=_args.stored(o["keep_output"], o["drop_output"], o["screen"]),
-            pin_cpu=_pin_cpu_of(o["pin_cpu"]),
-            rng_seed=_rng_seed_of(o["rng_seed"]),
-            decision_parts={"decisions": o["decisions"], "events": o["events"]},
-            wait=o["wait"],
-            timeout_s=o["timeout"],
+            output=_args.stored(keep_output, drop_output, screen),
+            pin_cpu=_pin_cpu_of(pin_cpu),
+            rng_seed=_rng_seed_of(rng_seed),
+            decision_parts={"decisions": decisions, "events": events},
+            wait=wait,
+            timeout_s=timeout,
         )
 
     def detach(
