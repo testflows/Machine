@@ -112,7 +112,9 @@ class Commands:
             Executed: One step for each command, in order.
 
         Raises:
-            InvalidArgument: A command's argument is refused. Nothing ran.
+            InvalidArgument: A command refused an argument it checks without
+                the session. Nothing ran. A refusal that depends on the
+                machine is that command's step error.
             ServiceUnavailable: The session cannot be reached.
         """
         run = self._run
