@@ -1063,9 +1063,10 @@ class Run:
         does, and return them in order.
 
         Takes the options of `fork`. Forked together, the branches go to the
-        session as one request, and each is answered once it is up. A named
-        fork's branches are named `<name>-1` to `<name>-<count>`; an unnamed
-        one's take the tree's next names.
+        session as one request, and each is answered once it is up. The
+        branches are named `<name>-1` to `<name>-<count>`. Without a name,
+        the base is the checkpoint or entry of `at`, `^p` as `p`, else this
+        run's name.
 
         Example:
             tries = run.forks(5, at="^interesting", unpublished=True)
