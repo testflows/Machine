@@ -118,6 +118,22 @@ that failed can be inspected. `execute` returns each command's step, with
 its `result` or its `error`. Commands that cannot go as one request run one
 after another, with the same result.
 
+## Several branches at one point
+
+Use `run.forks(8, at="^booted")` to fork eight branches at a checkpoint named
+`booted` in one request. They are named `booted-1` to `booted-8`, or after
+`name` when it is given, and returned in order. `forks` takes the options of
+`fork`.
+
+## Ancestors from shared storage
+
+A branch reads the runs it was forked from. A session that does not hold
+them downloads them before the branch starts, which takes long for a branch
+of a deep tree. Use `run.fork(parents="remote")` to read them from shared
+storage instead: the session downloads the run alone, and the branch reads
+what it needs from the others. `run.start(parents="remote")` does the same
+for a run that already exists.
+
 ## Want to know more?
 
 Find more information about [TestFlows Machine] at https://testflows.com/machine.

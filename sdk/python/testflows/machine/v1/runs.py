@@ -2258,8 +2258,9 @@ class Run:
         with self._client._connection() as client, _translated():
             made = _branching.checkpoint(client, self._id, name or "")
             if made.date is not None and made.vtime is not None:
-                # The row the catalog recorded, carried on the reply: the
-                # listing would answer the same, a round trip later.
+                # The checkpoint as the session recorded it, carried on the
+                # reply: listing the checkpoints answers the same, a round
+                # trip later.
                 assert made.entry_id is not None and made.vtime_offset is not None
                 return results.Checkpoint(
                     name=made.name,
