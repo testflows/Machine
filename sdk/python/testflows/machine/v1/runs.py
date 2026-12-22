@@ -889,6 +889,7 @@ class Run:
         lean: bool = False,
         start: bool = True,
         unpublished: bool = False,
+        parents: Optional[str] = None,
         side_dump: Optional[bool] = None,
         side_trace: Optional[bool] = None,
         mem_hash: Optional[bool] = None,
@@ -956,6 +957,11 @@ class Run:
                 is saved to shared storage, and it is lost when the session
                 ends. Forking and deleting it skip shared storage, which
                 makes both faster. Defaults to False.
+            parents (str, optional): Read the branch's data parents from the
+                session, `local`, or from shared storage, `remote`, as
+                `start` does. With `remote`, a fork downloads this run alone;
+                with `rebase`, it also downloads the ancestors it absorbs.
+                Needs `start`; None is the session's default.
             side_dump (bool, optional): Record a per-entry debug dump. What a
                 run records is fixed when it is created, so a branch is where
                 it changes; None records whatever this run records.
@@ -1065,6 +1071,7 @@ class Run:
                 lean=lean,
                 start=start,
                 unpublished=unpublished,
+                parents=parents,
                 side_dump=side_dump,
                 side_trace=side_trace,
                 mem_hash=mem_hash,
@@ -1133,6 +1140,7 @@ class Run:
         lean: bool = False,
         start: bool = True,
         unpublished: bool = False,
+        parents: Optional[str] = None,
         side_dump: Optional[bool] = None,
         side_trace: Optional[bool] = None,
         mem_hash: Optional[bool] = None,
@@ -1160,6 +1168,7 @@ class Run:
     ) -> _branching.BranchRequest:
         """The request `fork` sends for its options: one place for `fork` and
         `forks`, which takes the same options by name."""
+        _args.check_choice("parents", parents, _PARENTS)
         return _branching.BranchRequest(
             run_id=self._id,
             run_name=self._name,
@@ -1171,6 +1180,7 @@ class Run:
             lean=lean,
             no_start=not start,
             unpublished=unpublished,
+            parents=parents,
             side_dump=side_dump,
             side_trace=side_trace,
             mem_hash=mem_hash,
