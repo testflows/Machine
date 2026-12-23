@@ -1,0 +1,5 @@
+testflows==2.4.19
+testflows.machine>=0.6.0
+msgspec
+claude-agent-sdk
+jsonschema>=4

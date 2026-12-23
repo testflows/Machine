@@ -11,6 +11,13 @@ screen --source ttyS1`. The run keeps the screen of `ttyS1`, so a read at
 any point is quick. Every screen names the point it was read at and the
 point it last changed at, and you can fork at either.
 
+## Automated play
+
+The [NetHack harness](HARNESS.md) runs a driver inside the machine and
+lets one agent explore multiple branches. Start with the [driver build](HARNESS.md#the-driver)
+and [prerequisites](HARNESS.md#prerequisites). The [strategy guide](STRATEGY.md)
+covers character development, the return with the Amulet and the final offering.
+
 ## First ascension
 
 Explore the [winning Valkyrie path](ascension/) from character creation

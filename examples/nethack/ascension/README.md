@@ -60,4 +60,4 @@ was specific to this game. On a new layout, preserve the run before
 offering and test the altar on a fork. If a rival god accepts the
 Amulet, return to the saved position and try another temple.
 
-See [Build the disk and play](../README.md#build-the-disk) to start a new game.
+See the [Astral tactics](../STRATEGY.md#astral-plane) or [start a new campaign](../HARNESS.md#unattended-campaigns).

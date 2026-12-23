@@ -1,0 +1,4 @@
+# Pools of paths: each points at runs in your own Machine account.
+pools/
+__pycache__/
+*.py[cod]

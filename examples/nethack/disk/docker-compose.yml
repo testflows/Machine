@@ -1,0 +1,4 @@
+services:
+  nethack:
+    image: testflows/examples-nethack-driver:1
+    devices: ["/dev/ttyS1:/dev/ttyS1", "/dev/ttyS2:/dev/ttyS2"]
