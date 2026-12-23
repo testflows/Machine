@@ -11,6 +11,13 @@ screen --source ttyS1`. The run keeps the screen of `ttyS1`, so a read at
 any point is quick. Every screen names the point it was read at and the
 point it last changed at, and you can fork at either.
 
+## First ascension
+
+Explore the [winning Valkyrie path](ascension/) from character creation
+to the final offering. The trace includes 16,639 commands and a walkthrough
+of the west temple gate. You can inspect it offline. Playing the example
+below uses a new Machine run.
+
 ## Build the disk
 
 ```bash
