@@ -42,4 +42,10 @@
     <uncompressed_cache_size>0</uncompressed_cache_size>
     <mlock_executable>false</mlock_executable>
     <send_crash_reports><enabled>false</enabled></send_crash_reports>
+
+    <!-- A breakpoint writes into the server's code, which the server checks
+         against a checksum when it starts. A server restarted with one set
+         would refuse to start. The watchdog keeps the configuration it read
+         when the container started, so this is set from the start. -->
+    <skip_binary_checksum_checks>1</skip_binary_checksum_checks>
 </clickhouse>

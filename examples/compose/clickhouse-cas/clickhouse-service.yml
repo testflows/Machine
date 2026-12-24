@@ -22,6 +22,10 @@ services:
     environment:
       # ZooKeeper; keeper1 for Keeper.
       - COORDINATOR_HOST_1=zookeeper1
+      # The watchdog starts the server again when it is killed, in the same
+      # container: `kill -9` of the server restarts it without compose
+      # stopping the project, and its network keeps the packets it holds.
+      - CLICKHOUSE_WATCHDOG_RESTART=1
       - CAS_ACCESS_KEY_ID=${MINIO_ROOT_USER:-admin}
       - CAS_SECRET_ACCESS_KEY=${MINIO_ROOT_PASSWORD:-password}
     entrypoint:

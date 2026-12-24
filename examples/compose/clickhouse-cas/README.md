@@ -181,6 +181,40 @@ ORDER BY _path;
 The server logs are at trace level in `/var/log/clickhouse-server/log.log` of
 each server, and not on the console.
 
+## Faults and restarts
+
+The machine runs the project with `--abort-on-container-exit`, and a
+`restart:` policy does not change that: a container killed with `docker kill`
+stops every service. Use `machine containers` instead. It stops, kills or
+crashes one container and starts it again while the others keep running:
+
+```bash
+machine containers cas kill clickhouse1 --restart 0     # SIGKILL, back at once
+machine containers cas crash minio --restart 5s         # a power cut, back in 5 s
+machine containers cas pause clickhouse2                # frozen until resume
+```
+
+A container started again has a new network namespace: the packets a
+`machine net` fault was holding or delaying for it are gone. To restart only
+the server and keep them, kill the server inside its container. The services
+set `CLICKHOUSE_WATCHDOG_RESTART=1`, so the watchdog starts it again:
+
+```bash
+machine exec cas run --container clickhouse1 -- \
+    sh -c 'kill -9 $(pgrep -P $(pgrep -o -x ClickHouseWatch))'
+```
+
+The server is the child of the watchdog, the oldest `ClickHouseWatch`. A name
+alone does not single it out: `clickhouse client` has the same name, and a
+server the watchdog restarted is named `ClickHouseWatch` too.
+
+The server takes about a minute to come back: before it claims the pool again,
+it waits for the mount lease of the server that was killed to run out.
+
+Breakpoints write into the server's code, which the server checks against a
+checksum when it starts. `zz_machine.xml` sets `skip_binary_checksum_checks`,
+so a server restarted with breakpoints set still starts.
+
 ## Locally
 
 The project runs on the host too, which is the quick way to change it:
