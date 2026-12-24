@@ -1,3 +1,19 @@
+<!--
+Copyright 2026 Katteli Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # NetHack
 
 NetHack 3.6.7, built from its official source on GitHub, unmodified, played
@@ -11,19 +27,22 @@ screen --source ttyS1`. The run keeps the screen of `ttyS1`, so a read at
 any point is quick. Every screen names the point it was read at and the
 point it last changed at, and you can fork at either.
 
-## Automated play
+## Watch the first ascension
 
-The [NetHack harness](HARNESS.md) runs a driver inside the machine and
-lets one agent explore multiple branches. Start with the [driver build](HARNESS.md#the-driver)
-and [prerequisites](HARNESS.md#prerequisites). The [strategy guide](STRATEGY.md)
-covers character development, the return with the Amulet and the final offering.
+On December 23, 2026, a lawful dwarven Valkyrie offered the Amulet of
+Yendor to Tyr on turn 20,675. [Watch the highlights or the full winning
+path](ascension/) and inspect the 16,639 recorded commands, including
+the last six from inside the west temple. Both recordings work offline.
 
-## First ascension
+## Play a new game
 
-Explore the [winning Valkyrie path](ascension/) from character creation
-to the final offering. The trace includes 16,639 commands and a walkthrough
-of the west temple gate. You can inspect it offline. Playing the example
-below uses a new Machine run.
+- **With an agent.** Follow the [harness quick start](HARNESS.md#quick-start)
+  to run the offline tests, build the driver and start a bounded trial
+  with Codex or Claude. One agent can direct several branches. The
+  [strategy guide](STRATEGY.md) covers the descent, the return with
+  the Amulet and the final offering.
+- **By hand.** Follow the instructions below to build the base game
+  disk and play through the terminal.
 
 ## Build the disk
 

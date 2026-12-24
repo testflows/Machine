@@ -1,3 +1,19 @@
+<!--
+Copyright 2026 Katteli Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # NetHack in a TestFlows Machine
 
 A [TestFlows](https://testflows.com) program that plays
@@ -13,38 +29,80 @@ A path is continued by forking its run at one of its steps, with nothing
 played again by the program.
 
 See the [winning path](ascension/) and the [strategy guide](STRATEGY.md).
-Run the commands below from `examples/nethack` after cloning Machine.
 
-## The game
+## Quick start
 
-Build the [base game disk](README.md) before building the driver. The game plays on the machine's second serial port,
-`ttyS1`.
+For offline viewing, go straight to [the first ascension](ascension/).
+To play a new game, work in `examples/nethack` in a checkout of
+[Machine](https://github.com/testflows/Machine). The steps below assume
+a POSIX shell, Python 3.11 or later, Docker with Compose, and the
+[Machine client](https://testflows.com/machine/download/). The client
+installs the runtime required by the [Python SDK](../../sdk/python/).
+Use a fresh pool and unused run and session names for this example.
+
+### Install and test
 
 ```bash
-git clone https://github.com/testflows/Machine.git
-cd Machine/examples/nethack
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m tests.run
+```
+
+The tests run without a Machine session or model credentials.
+The default installation includes both provider adapters. For Codex,
+also install the Codex CLI and sign in. For Claude, authenticate the
+Claude Agent SDK. The following example uses Codex.
+
+### The driver
+
+The base image runs the [terminal game](README.md). Build it first.
+The second image adds a driver that can play a sequence of commands
+inside the machine. The game draws on `ttyS1`, and the driver accepts
+tasks on `ttyS2`. Only the driver disk is needed for automated play.
+
+```bash
 docker compose build
-machine sessions create nethack
-machine disks build --compose . nethack
+docker build -f disk/Dockerfile -t testflows/examples-nethack-driver:1 .
 ```
 
-## The driver
+### Play a short trial
 
-A program outside the machine plays a command in several calls through the
-Python SDK: send the keys, run the machine, read the screen, run on until
-the game is done drawing. The driver plays inside the machine instead, at the
-machine's speed. Its disk is this example's `disk/`: the NetHack image with
-`disk/driver.py` and the library it plays with.
+A live trial uses Machine credits and your chosen provider. Sign in,
+create a one-vCPU session, build the driver disk and run one bounded
+trial. If you already have a session, select it and substitute its name
+for `nethack` below.
 
 ```bash
-docker build -f disk/Dockerfile -t testflows/examples-nethack-driver:1 .
+machine login
+machine sessions create nethack
 machine disks build --compose disk nethack-driver
-./run.py play --agent --disk nethack-driver
+./run.py play --session nethack --disk nethack-driver --agent codex \
+    --plays 1 --tries 1 --actions 5 --agent-turns 2
+./run.py paths list
 ```
 
-Forks inherit their original disk. A new disk needs a separate pool and
-run name. The host can read inventory pages over the terminal on older disks.
-That fallback does not update its built-in explorer or prompt handling.
+Repeat the play command to continue from the saved pool. For a longer
+run, see [one agent across branches](#one-agent-across-branches) and
+[unattended campaigns](#unattended-campaigns). Eight simultaneous
+one-vCPU branches need a session with eight free vCPUs. When finished,
+use `machine sessions delete nethack` only for the dedicated session
+you created, after all trials have ended and all useful runs have
+been published and saved. Deleting a session loses unpublished branches.
+
+A fork inherits its parent's disk. To start over with a different disk,
+supply both an unused `--run` name and a new `--paths-file` under
+`pools/`. Changing `--disk` alone leaves a saved pool on its old disk.
+
+### Optional source lookup
+
+To enable offline rule lookup, run `python3 -m actions.source` once.
+It downloads the official NetHack 3.6.7 release archive, verifies its
+SHA-256 digest and caches it under the ignored `pools/` directory.
+Both providers can then search game messages, identifiers and map
+definitions with `source`, or read a short excerpt by file and line.
+The tool uses only the cached game archive. It has no shell or network
+access. The game can still run with the strategy guide alone.
 
 ### Upgrading a saved game on an older driver
 
@@ -82,22 +140,6 @@ strategy topic coming up. `actions/tasks.py` lists them all.
 The agent gets a `task` tool on a disk with the driver, and plays its own
 actions through the driver too. Random play draws tasks there. On the plain
 disk both play command by command as before.
-
-## Prerequisites
-
-```bash
-pip3 install -r requirements.txt
-```
-
-The requirements include `jsonschema` for tool validation.
-
-To enable offline rule lookup, run `python3 -m actions.source` once.
-It downloads the official NetHack 3.6.7 release archive, verifies its
-SHA-256 digest and caches it under the ignored `pools/` directory.
-Both providers can then search game messages, identifiers and map
-definitions with `source`, or read a short excerpt by file and line.
-The tool uses only the cached game archive. It has no shell or network
-access. The game can still run with the strategy guide alone.
 
 ## One agent across branches
 
@@ -553,6 +595,32 @@ the pool is kept in, `pools/paths.json` in this directory by default, which
 git ignores: a pool points at runs in your own account. The character is a lawful
 dwarven Valkyrie unless `--role`, `--race`, `--gender` and `--alignment` say
 otherwise.
+
+### Exporting and removing paths
+
+`paths progress` and `paths record` write under
+`pools/paths.json.exports/` for the default pool, or beside a custom pool
+in `<pool>.exports/`. The reports can include game input and screen text.
+Review them before sharing. Keep pools, exports and logs outside version
+control. `paths delete` removes a local path record and leaves its run
+in Machine.
+
+Stop all workers using the pool before pruning. The following commands
+only preview eligible stopped runs. Both leave the pool and runs intact.
+
+```bash
+./run.py paths prune
+./run.py paths prune --keep-starts 5 --dead --dry-run
+```
+
+Pruning considers starts outside the best ten by default. Use `--dead`
+to include runs of dead paths. Live paths, the root, retained starts,
+campaign pins and recovery runs are protected. Unknown siblings are
+never selected. A run with children cannot be deleted. Check that no
+other pool uses the run. To delete **one** eligible run and its history,
+repeat the preview with the same selection flags, omit `--dry-run`, and
+add `--delete-run` followed by the full run ID from the preview. Other
+`run.py` commands reject `--dry-run`.
 
 ## Progress
 

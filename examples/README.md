@@ -1,3 +1,19 @@
+<!--
+Copyright 2026 Katteli Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # TestFlows Machine Examples
 
 Programs and Compose projects to run on [TestFlows Machine](https://testflows.com/machine/).
@@ -8,6 +24,12 @@ Programs and Compose projects to run on [TestFlows Machine](https://testflows.co
 git clone https://github.com/testflows/Machine.git
 cd Machine/examples
 ```
+
+## NetHack
+
+[Play NetHack](nethack/) through a terminal or let one AI agent explore
+several branches of a game. [Watch the first ascension](nethack/ascension/)
+offline, inspect the winning commands or [run the harness](nethack/HARNESS.md#quick-start).
 
 ## Programs
 

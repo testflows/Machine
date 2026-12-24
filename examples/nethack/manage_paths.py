@@ -1,3 +1,17 @@
+# Copyright 2026 Katteli Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """List, show and delete the paths of the pool.
 
 run.py paths list               every path, best first, then the dead
@@ -9,12 +23,16 @@ run.py paths record p7          p7.frames.jsonl and p7.cast, from its runs
 run.py paths delete p7 p9       remove paths from the pool
 run.py paths clean              keep the best paths of each level
 run.py paths best               the best path
-run.py paths prune              delete the runs no path uses
+run.py paths prune              preview unused starts in this pool
 """
 
+import fcntl
 import json
+import os
+import re
 
 import msgspec
+import testflows.machine.v1 as machine
 
 from testflows.core import *
 
@@ -150,6 +168,15 @@ def changes(before, now):
     ]
 
 
+def export_file(filename, path_id, suffix):
+    """Keep reports beside the pool, including when run from another directory."""
+    if not re.fullmatch(r"p[0-9]+", path_id):
+        raise ValueError("Expected a path ID such as p7")
+    folder = os.path.abspath(filename) + ".exports"
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    return os.path.join(folder, f"{path_id}.{suffix}")
+
+
 @TestStep(When)
 def show_progress(self, id):
     """The progress at each step of a path: its score, the parts of the
@@ -157,7 +184,7 @@ def show_progress(self, id):
     same is written to <id>.progress.jsonl, a JSON object a line."""
     path = self.context.pool.get(id)
     rows, before = [], paths.Progress()
-    filename = f"{path.id}.progress.jsonl"
+    filename = export_file(self.context.paths_file, path.id, "progress.jsonl")
     with open(filename, "w") as f:
         for number, step in enumerate(path.steps, start=1):
             now, status = step.progress, step.status
@@ -281,8 +308,9 @@ def record_cast(self, id, filename):
 @TestStep(When)
 def record_path(self, id):
     """Write a path's screens and its recording from the runs it lives in."""
-    record_frames(id=id, filename=f"{id}.frames.jsonl")
-    record_cast(id=id, filename=f"{id}.cast")
+    pool = self.context.paths_file
+    record_frames(id=id, filename=export_file(pool, id, "frames.jsonl"))
+    record_cast(id=id, filename=export_file(pool, id, "cast"))
 
 
 @TestStep(When)
@@ -293,61 +321,70 @@ def delete_paths(self, ids):
         message(f"deleted {path.id}; its run {path.run} stays in the session")
 
 
-# A run the service says died is never pruned: nobody chose its ending, and
-# it is the evidence of why.
-DIED = "died"
+def prune_candidates(client, pool, filename, keep_starts, dead):
+    """Only consider runs explicitly listed in this pool, never unknown siblings."""
+    if not pool.root or keep_starts < 0:
+        raise ValueError("Expected a saved game and a nonnegative start count")
+    starts = sorted(pool.starts, key=lambda s: s.progress.score, reverse=True)
+    protected = {pool.root, *(p.run for p in pool.paths)}
+    protected.update(s.run for s in starts[:keep_starts])
+    candidates = {s.run for s in starts[keep_starts:]}
+    if dead:
+        candidates.update(p.run for p in pool.dead)
+    else:
+        protected.update(p.run for p in pool.dead)
 
+    # Campaign pins and equipment recovery may outlive the live path list.
+    pins = f"{filename}.pins.json"
+    if os.path.exists(pins):
+        with open(pins) as source:
+            protected.update(pin["run"] for pin in json.load(source))
+    recovery = f"{filename}.recovery.json"
+    if os.path.exists(recovery):
+        with open(recovery) as source:
+            record = json.load(source)
+        protected.update((record["run"], record["parent_run"]))
 
-def kept_runs(client, pool, keep_starts, dead):
-    """The runs the pool uses, and every run they fork from: the root, each
-    path's run, the best `keep_starts` starts, and with `dead` false the dead
-    paths' runs."""
-    best_starts = sorted(pool.starts, key=lambda s: s.progress.score, reverse=True)
-    names = {pool.root}
-    names |= {path.run for path in pool.paths}
-    names |= {start.run for start in best_starts[:keep_starts]}
-    if not dead:
-        names |= {path.run for path in pool.dead}
-    kept = set()
-    for name in names:
-        kept |= {run.name for run in client.runs.get(name).lineage()}
-    return kept
+    names = candidates - protected
+    if not names:
+        return []
+    eligible = []
+    for run in client.runs.get(pool.root).branches():
+        if run.name not in names or run.state().state != "stopped":
+            continue
+        # A branch outside this pool may still depend on this run.
+        try:
+            preview = run.delete(dry_run=True)
+        except machine.errors.Conflict:
+            continue
+        if [item.id for item in preview] == [run.id]:
+            eligible.append(run)
+    return eligible
 
 
 @TestStep(When)
-def prune_runs(self, keep_starts, dead, dry_run):
-    """Delete the runs of the game's tree that the pool does not use, leaves
-    first: a run with branches cannot be deleted before them. A run that
-    died is kept. The starts and dead paths whose runs are deleted leave the
-    pool."""
-    client, pool = self.context.client, self.context.pool
-    root = client.runs.get(pool.root)
-    kept = kept_runs(client, pool, keep_starts, dead)
-    tree = root.branches()
-    unused = [run for run in tree if run.name not in kept]
-    died = [run for run in unused if run.state().state == DIED]
-    died_names = {run.name for run in died}
-    unused = [run for run in unused if run.name not in died_names]
-    depth = {run.name: len(run.lineage()) for run in unused}
-    unused.sort(key=lambda run: depth[run.name], reverse=True)
-    message(
-        f"{len(tree)} runs in the tree: {len(kept)} used, {len(died)} died and kept,"
-        f" {len(unused)} to delete"
-    )
-    for run in died:
-        note(f"keeping {run.name}: it died")
-    deleted = set()
-    for run in unused:
-        if dry_run:
-            message(f"would delete {run.name}")
-            continue
-        run.delete()
-        deleted.add(run.name)
-        note(f"deleted {run.name}")
-    pool.starts = [s for s in pool.starts if s.run not in deleted]
-    pool.dead = [p for p in pool.dead if p.run not in deleted]
-    if not dry_run:
-        message(f"deleted {len(deleted)} runs")
+def prune_runs(self, filename, keep_starts, dead, delete_run):
+    """Preview eligible leaves. A full, current run ID selects one for removal."""
+    with open(f"{filename}.campaign.lock", "a") as lease:
+        try:
+            fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            fail("Stop the campaign before pruning its pool")
+        pool = paths.Paths.load(filename)
+        runs = prune_candidates(self.context.client, pool, filename, keep_starts, dead)
+        if delete_run is None:
+            message(f"{len(runs)} eligible runs. No changes made.")
+            for run in runs:
+                message(f"{run.name}  {run.id}")
+            return
+        run = next((r for r in runs if r.id == delete_run), None)
+        if run is None:
+            fail("Run ID is not eligible. Preview paths prune again.")
+        run.delete(recursive=False, stop=False)
+        pool.starts = [s for s in pool.starts if s.run != run.name]
+        pool.dead = [p for p in pool.dead if p.run != run.name]
+        pool.save(filename)
+        message(f"Deleted {run.name}")
 
 
 @TestStep(When)

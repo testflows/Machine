@@ -1,4 +1,18 @@
 #!/usr/bin/env python3
+# Copyright 2026 Katteli Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 """NetHack played in a TestFlows Machine.
 
 run.py new                      create the game the paths start from
@@ -13,7 +27,7 @@ run.py paths record p7          its screens and recording, from its runs
 run.py paths delete p7 p9       remove paths from the pool
 run.py paths clean              keep the best paths of each level
 run.py paths best               the best path
-run.py paths prune --dry-run    the runs no path uses, deleted without --dry-run
+run.py paths prune --dry-run    preview stopped runs eligible for removal
 run.py strategy                 the situations and the strategy topics
 run.py strategy nutrition       a topic of STRATEGY.md
 """
@@ -50,7 +64,7 @@ PATHS_COMMANDS = (
     "best",
     "prune",
 )
-PATHS_COMMANDS_ON_RUNS = ("screen", "record", "prune")
+PATHS_COMMANDS_ON_RUNS = ("screen", "record")
 # The pool by default: beside the program, wherever it is run from, in a
 # folder git ignores.
 POOL = os.path.join(current_dir(), "pools", "paths.json")
@@ -196,12 +210,16 @@ def argparser(parser):
     parser.add_argument(
         "--dead",
         action="store_true",
-        help="for paths prune, delete the dead paths' runs too",
+        help="for paths prune, include dead paths in the preview",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="for paths prune, list the runs it would delete",
+        help="for paths prune, preview eligible runs (the default)",
+    )
+    parser.add_argument(
+        "--delete-run",
+        help="for paths prune, delete one eligible run by its full ID from the preview",
     )
     parser.add_argument(
         "--agent",
@@ -271,6 +289,7 @@ def regression(
     keep_starts,
     dead,
     dry_run,
+    delete_run,
     agent,
     agent_turns,
     no_background,
@@ -278,6 +297,13 @@ def regression(
     effort,
 ):
     """NetHack played in a TestFlows Machine."""
+    pruning = command == "paths" and paths_command == "prune"
+    if dry_run and not pruning:
+        fail("--dry-run only applies to paths prune")
+    if delete_run is not None and (not pruning or dry_run or not delete_run):
+        fail("--delete-run requires paths prune without --dry-run and a full run ID")
+    if pruning and (ids or keep_starts < 0):
+        fail("paths prune takes no path IDs and requires a nonnegative --keep-starts")
     seed = seed if seed is not None else random.randrange(2**32)
     note(f"seed {seed}")
     self.context.random = random.Random(seed)
@@ -294,12 +320,20 @@ def regression(
     if self.context.agent:
         self.context.agent.background = not no_background
     if command == "upgrade":
-        if dry_run:
-            fail("--dry-run only applies to paths prune")
         Scenario(test=upgrade.upgrade)(
             session=session, paths_file=paths_file, path_id=path_id, player=player
         )
         return
+    if pruning:
+        if not os.path.isfile(paths_file):
+            fail(f"No pool at {paths_file}")
+        with Given("a session"):
+            self.context.client = games.connect(session=session)
+        manage_paths.prune_runs(
+            filename=paths_file, keep_starts=keep_starts, dead=dead, delete_run=delete_run
+        )
+        return
+    self.context.paths_file = paths_file
     self.context.pool = pool = paths.Paths.load(
         paths_file, campaign=bool(campaign_root)
     )
@@ -362,12 +396,6 @@ def regression(
                 pool.save(paths_file)
             elif paths_command == "best":
                 manage_paths.best_path()
-            elif paths_command == "prune":
-                manage_paths.prune_runs(
-                    keep_starts=keep_starts, dead=dead, dry_run=dry_run
-                )
-                if not dry_run:
-                    pool.save(paths_file)
         return
 
     if command == "play" and (winner := pool.winner()):

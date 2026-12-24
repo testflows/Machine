@@ -1,3 +1,19 @@
+<!--
+Copyright 2026 Katteli Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+-->
+
 # First ascension · Valkyrie
 
 On December 23, 2026, a lawful dwarven Valkyrie offered the Amulet of
@@ -15,6 +31,23 @@ Yendor to Tyr on turn 20,675. She was blind and levitating, with 29 of
 intervention, strategy changes and TestFlows Machine rewinds. Only the
 retained line of play appears here. Discarded attempts and work on
 other branches are excluded.
+
+## Watch the winning path
+
+From `examples/nethack`, use an 80×24 or larger terminal with
+[asciinema](https://docs.asciinema.org/) installed. Choose the
+85-second highlights or the 10-minute 20-second recording.
+
+```bash
+gzip -dc ascension/highlights.cast.gz | asciinema play -
+gzip -dc ascension/full.cast.gz | asciinema play -
+```
+
+The recordings show terminal output only. The longer one keeps distinct
+screens after commands and compresses pauses. Both play offline without
+a Machine account. To fork or resume play you need the original Machine
+run. The [example license](../../LICENSE) covers our contributions.
+NetHack retains its own copyright and [license](https://www.nethack.org/common/license.html).
 
 ## Read the trace
 
